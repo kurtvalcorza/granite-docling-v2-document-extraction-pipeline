@@ -1,0 +1,171 @@
+[   1.3 min] {"granite-docling-v2-document-extraction-pipeline": "0.1.0", "torch": "2.14.0", "torchvision": "0.29.0", "transformers": "5.27.0", "peft": "0.22.0", "docling-core": "2.110.0", "doclang": "0.11.0", "safetensors": "0.8.0", "numpy": "2.5.3", "pillow": "13.0.0", "huggingface-hub": "2.7.0", "pyarrow": "25.0.1", "python": "3.12.16", "freetype": "2.14.3", "cuda": "13.0", "gpu": "Tesla T4", "gpu_total_gb": 15.64, "ram_total_gb": 13.61, "cpus": 2}
+[   1.3 min] download
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[   1.6 min] data
+[   1.9 min] the drawn pages have the committed digest
+[   1.9 min] load
+[   2.2 min] check-data
+[   2.3 min]     still in check-data; peaks so far: ram_process_gb 5.0, ram_system_gb 5.9, gpu_used_gb 2.3
+[   2.5 min] {"stage": "encode", "images": 724}
+[   2.5 min] encode
+[   3.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 4.4
+[   4.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[   5.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[   6.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[   7.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[   8.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[   9.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  10.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  11.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  12.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  13.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  14.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  15.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  16.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  17.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  18.3 min]     still in encode; peaks so far: ram_process_gb 6.0, ram_system_gb 6.7, gpu_used_gb 6.0
+[  19.2 min] {"stage": "score", "lines": 60, "pages": 16}
+[  19.2 min] score
+[  19.3 min]     still in score; peaks so far: ram_process_gb 6.0, ram_system_gb 6.9, gpu_used_gb 6.0
+[  20.3 min]     still in score; peaks so far: ram_process_gb 6.0, ram_system_gb 6.9, gpu_used_gb 6.0
+[  21.3 min]     still in score; peaks so far: ram_process_gb 6.0, ram_system_gb 6.9, gpu_used_gb 6.0
+[  22.3 min] {"stage": "epoch", "epochs": 4, "epoch": 0, "loss_lines": null, "loss_pages": null, "val_cer": 0.6344743276283619, "seconds": 186.48667600000044}
+[  22.3 min]     still in score; peaks so far: ram_process_gb 6.0, ram_system_gb 6.9, gpu_used_gb 6.0
+[  22.3 min] epoch-1
+[  23.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 13.9
+[  24.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  25.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  26.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  27.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  28.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  29.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  30.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  31.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.0
+[  32.3 min]     still in epoch-1; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  33.2 min] {"stage": "epoch", "epochs": 4, "epoch": 1, "loss_lines": 2.0681216805879337, "loss_pages": 0.0889707698735704, "val_cer": 0.5851670741646292, "seconds": 650.387596859}
+[  33.2 min] epoch-2
+[  33.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  34.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  35.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  36.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  37.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  38.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  39.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  40.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  41.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  42.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.1, gpu_used_gb 14.1
+[  43.3 min]     still in epoch-2; peaks so far: ram_process_gb 6.2, ram_system_gb 7.2, gpu_used_gb 14.1
+[  43.7 min] {"stage": "epoch", "epochs": 4, "epoch": 2, "loss_lines": 1.601494400977543, "loss_pages": 0.04926776030842216, "val_cer": 0.5745721271393643, "seconds": 634.928296697999}
+[  43.7 min] epoch-3
+[  44.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  45.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  46.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  47.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  48.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  49.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  50.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  51.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  52.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  53.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.0, ram_system_gb 7.1, gpu_used_gb 14.1
+[  54.3 min]     still in epoch-3; peaks so far: ram_process_gb 6.1, ram_system_gb 7.3, gpu_used_gb 14.1
+[  54.4 min] {"stage": "epoch", "epochs": 4, "epoch": 3, "loss_lines": 1.196099913250861, "loss_pages": 0.038803180321205076, "val_cer": 0.6572942135289324, "seconds": 641.3360184640005}
+[  54.4 min] epoch-4
+[  55.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  56.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  57.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  58.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  59.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  60.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  61.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  62.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  63.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  64.3 min]     still in epoch-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  65.1 min] {"stage": "epoch", "epochs": 4, "epoch": 4, "loss_lines": 0.8177188329229623, "loss_pages": 0.030164033781476158, "val_cer": 0.6601466992665037, "seconds": 640.1700147399988}
+[  65.1 min] page-check-1
+[  65.3 min]     still in page-check-1; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  66.3 min]     still in page-check-1; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.1
+[  67.3 min]     still in page-check-1; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  68.3 min]     still in page-check-1; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  68.4 min] {"stage": "retention", "epoch": 2, "passed": false}
+[  68.4 min] page-check-2
+[  69.3 min]     still in page-check-2; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  70.3 min]     still in page-check-2; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  71.3 min]     still in page-check-2; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  71.7 min] {"stage": "retention", "epoch": 1, "passed": false}
+[  71.7 min] page-check-3
+[  72.3 min]     still in page-check-3; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  73.3 min]     still in page-check-3; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  74.3 min]     still in page-check-3; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  75.1 min] {"stage": "retention", "epoch": 3, "passed": false}
+[  75.1 min] page-check-4
+[  75.3 min]     still in page-check-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  76.3 min]     still in page-check-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  77.3 min]     still in page-check-4; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 14.2
+[  78.3 min] {"stage": "retention", "epoch": 4, "passed": false}
+[  78.3 min] adapt-end
+[  78.3 min] save
+[  78.3 min]     still in save; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 2.4
+[  78.3 min] reload-expected
+[  78.9 min] reload-process
+[  79.3 min]     still in reload-process; peaks so far: ram_process_gb 9.2, ram_system_gb 9.6, gpu_used_gb 6.3
+[  79.9 min] reload check: exit code 0: 9 results are identical
+[  79.9 min] evaluate-frozen
+[  80.3 min]     still in evaluate-frozen; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 4.9
+[  81.3 min]     still in evaluate-frozen; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 4.9
+[  81.8 min] frozen: CER 0.6345, in adapt 0.6345; 0 truncated
+[  81.8 min] evaluate-adapted
+[  82.3 min]     still in evaluate-adapted; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 5.8
+[  83.3 min]     still in evaluate-adapted; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 5.9
+[  83.8 min] adapted: CER 0.5746, in adapt 0.5746; 0 truncated
+[  83.8 min] pages-pairs-frozen-rendered
+[  84.3 min]     still in pages-pairs-frozen-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.3
+[  85.3 min]     still in pages-pairs-frozen-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.3
+[  85.6 min] pages-pairs-frozen-real
+[  86.3 min]     still in pages-pairs-frozen-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.4
+[  87.2 min] pages-pairs-adapted-rendered
+[  87.3 min]     still in pages-pairs-adapted-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.7
+[  88.3 min]     still in pages-pairs-adapted-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.7
+[  89.1 min] pages-pairs-adapted-real
+[  89.3 min]     still in pages-pairs-adapted-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.7
+[  90.3 min]     still in pages-pairs-adapted-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  90.8 min] retention-pairs
+[  90.8 min] retention with convert_batch: passed False, the same report as adapt: True
+[  90.8 min] pages-single-frozen-rendered
+[  91.3 min]     still in pages-single-frozen-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  92.3 min]     still in pages-single-frozen-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  93.3 min]     still in pages-single-frozen-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  94.0 min] pages-single-frozen-real
+[  94.3 min]     still in pages-single-frozen-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  95.3 min]     still in pages-single-frozen-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  96.3 min]     still in pages-single-frozen-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  96.8 min] pages-single-adapted-rendered
+[  97.3 min]     still in pages-single-adapted-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  98.3 min]     still in pages-single-adapted-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[  99.3 min]     still in pages-single-adapted-rendered; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[ 100.0 min] pages-single-adapted-real
+[ 100.3 min]     still in pages-single-adapted-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[ 101.3 min]     still in pages-single-adapted-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[ 102.3 min]     still in pages-single-adapted-real; peaks so far: ram_process_gb 5.9, ram_system_gb 7.1, gpu_used_gb 3.8
+[ 102.8 min] retention-single
+[ 102.8 min] frozen: 0 of 16 pages differ when single
+[ 102.8 min] adapted: 0 of 16 pages differ when single
+
+=== Against the plan ===
+MEASURED    whole run: 102.8 min, with checks the tutorial has not
+MEASURED    the part the tutorial also does: 79.9 min (77.6 without setup)
+CALCULATED  test scoring and demo page: 19.8 min
+CALCULATED  the tutorial: 99.7 min, within the limit of 105 min
+MEASURED    peak allocated: 11.26 GB in epoch-1, within the limit of 13 GB
+MEASURED    retention: FAILED; epochs checked: 2, 1, 3, 4; kept: 2
+MEASURED    epoch 0: validation CER 0.6345
+MEASURED    epoch 1: validation CER 0.5852
+MEASURED    epoch 2: validation CER 0.5746
+MEASURED    epoch 3: validation CER 0.6573
+MEASURED    epoch 4: validation CER 0.6601
+AGREES      digest of the drawn pages: found b8d20078dbd77bdff555636c73bfd8e542bd18e1509c3b979a7ee1c6c35e43dc
+AGREES      CER of the frozen model: 0.6344743276283619, in adapt 0.6344743276283619
+AGREES      CER of the adapted model: 0.5745721271393643, in adapt 0.5745721271393643
+AGREES      retention report: passed False
+AGREES      single pages against pairs: frozen 0 of 16 pages differ, adapted 0 of 16 pages differ
+differences: none
+errors: none

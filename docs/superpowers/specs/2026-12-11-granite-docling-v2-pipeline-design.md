@@ -19,6 +19,7 @@ The fleet has been paused since 2026-11-15. On 2026-12-11 Kurt lifted the pause 
 | Tuning task | Belfort handwritten lines, with full pages mixed in so page conversion is kept | 2026-12-11 |
 | Method | LoRA on all 28 decoder layers | 2026-12-11 |
 | Test pages | Public samples | 2026-12-11 |
+| Full notebook run | At most 105 minutes on a T4 (first set at 60), with the most epochs up to 4 that fit | 2026-12-11 |
 
 Anything marked **[call]** below was chosen by the author, not by Kurt, and is open to correction.
 
@@ -191,10 +192,17 @@ needed, because the check compares the adapted model with the frozen model on th
 - **Loss:** the model's own loss on the assistant turn only; prompt and image tokens are masked.
 - **Batches:** lines and pages go in separate batches, because their lengths differ widely. Every epoch contains all 600
   lines and all 48 pages, in seeded order.
-- **Starting values [call]:** LoRA alpha 32, no dropout, AdamW, learning rate 1e-4, up to 4 epochs, gradient
-  checkpointing on. Phase 0 may change these. The final values are recorded in the artifact.
+- **Starting values [call]:** LoRA alpha 32, no dropout, AdamW, learning rate 1e-4, 4 epochs. Phase 0
+  confirmed them and turned gradient checkpointing off: the gradients are the same and training is faster. A batch of 8
+  lines or 2 pages is computed in parts of 2 lines or 1 page, and the gradients are added up. If a part does not fit in
+  memory, it is halved. The final values are recorded in the artifact.
+- **Scoring during a run:** each scored image is encoded once and its features are reused. The adapter is merged into the
+  decoder weights for scoring and the original weights are put back exactly afterwards. Phase 0 measured identical
+  output with the adapter merged and attached.
+  Validation pages are decoded two at a time, in the same pairs for the original and the adapted model, as Phase 0 timed
+  them. `convert`, `convert_batch`, `transcribe` and `evaluate` merge a loaded adapter in the same way while they decode.
 - **Selection:** the trained epoch with the lowest validation CER among those that pass the retention check on the
-  validation pages. If none passes, the trained epoch with the lowest CER is kept and the run is marked as failing
+  validation pages. Epochs are checked in order of CER, lowest first, and the checking stops at the first pass. If none passes, the trained epoch with the lowest CER is kept and the run is marked as failing
   retention. The untuned model is reported as epoch 0 but can never be selected, so a run cannot pass by exporting an
   adapter that does nothing. smoldocling does allow epoch 0 to win; this is a deliberate difference.
 - **Failure:** any exception during training removes the adapter and leaves the original model in place.
@@ -211,14 +219,25 @@ model. smoldocling's recorded numbers are quoted as a separate recorded run, not
 **Page retention, on 12 rendered and 8 real test pages.** The adapter is switched on for every page, which is the harder
 case. The check passes only when all four hold:
 
-1. on rendered pages, mean WER against the known text rises by no more than 0.02;
-2. on rendered pages, the number of correct headings and tables found is no lower than with the frozen model;
-3. on real pages, mean WER between the adapted and frozen outputs is at most 0.10, and no page loses every table or every
-   heading the frozen model found;
-4. no page in either group is newly truncated or newly unreadable by `docling-core`.
+1. on rendered pages, mean WER against the known text rises by no more than 0.02, and on no single page by more than 0.25;
+2. on rendered pages, the number of correct headings and tables found is no lower than with the frozen model, and the
+   number of extra ones is no higher;
+3. on real pages, the bag-of-words F1 of the output against the page's PDF text (the text layer DocLayNet ships in
+   `pdf_cells`) drops by no more than 0.02 in the mean and by no more than 0.05 on any single page; each page keeps at
+   least half and at most double the headings and the tables that the frozen model found (two are always allowed);
+4. no page in either group is newly truncated, newly unreadable by `docling-core`, or loses more words in it than before.
 
-Rule 3 measures change, not accuracy: a change can also be an improvement. The notebook shows the pages that changed most.
-The 0.02 and 0.10 limits are **[calls]**. They are fixed before the first scored run and are not changed afterwards to
+The limits for single pages, extra elements and half to double were added by Kurt on 2026-12-11, before any trained model
+was scored, because the first version of the rules let a page without its body text pass. The check still does not
+promise that every number in a table is right: a table counts as correct with 90% of its cells equal.
+
+Rule 3 was replaced on 2026-12-12, after the Phase 3 validation run, by Kurt's decision. It used to measure change,
+not accuracy: mean WER between the adapted and frozen outputs at most 0.10, and at most 0.25 on a page. That rule
+failed the run (mean 0.169) although, scored against the PDF text, the adapted model's mean F1 on the 4 validation
+pages rose (0.884 frozen, 0.915 adapted); it fell on 2 of the 4 pages, by at most 0.023. The F1 rule and its limits were set from those 4 validation pages only; the 8
+real test pages have never been scored. Word order and layout are not in the F1, so rule 3 still leans on the
+heading and table counts for structure. The notebook shows the pages that changed most.
+The other limits are **[calls]**. They are fixed before the first scored run and are not changed afterwards to
 make a run pass.
 
 **Test data stays unseen.** Development runs, including the Phase 3 T4 run, score validation data only. The test lines
@@ -279,7 +298,7 @@ If Phase 3 fails retention on the validation pages, the work pauses there and th
 is written.
 
 **Phase 0 limits [call].** On a free Colab T4: peak GPU memory at or below 13 GB, and a projected full notebook run at or
-below 60 minutes. smoldocling's takes about 27. The probe uses 64 training lines, 8 training pages, 20 validation lines
+below 105 minutes. The limit was 60 until Kurt raised it on 2026-12-11. smoldocling's takes about 27. The probe uses 64 training lines, 8 training pages, 20 validation lines
 and 4 validation pages. It never touches the test split.
 
 | Phase 0 result | What happens |

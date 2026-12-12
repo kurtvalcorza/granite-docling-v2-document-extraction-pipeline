@@ -1,0 +1,83 @@
+{
+  "format": "dimer_hf_snapshot",
+  "formatVersion": 1,
+  "modelKey": "granite-docling-v2-2b",
+  "modelId": "ibm-granite/granite-docling-v2-2b",
+  "revision": "1188de9c73d1944d15bbd03ea8691fffe9d1ac09",
+  "license": "apache-2.0",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 21967,
+      "sha256": "6cd27aeaaf792aacc1ec35f27db4f3a630fff69b28b3890810a10bbe2b559b8e"
+    },
+    {
+      "path": "chat_template.jinja",
+      "bytes": 588,
+      "sha256": "a4b0bf4348b014acca131da664d05b61e39d5dc8af980f1913846a57ccc6d289"
+    },
+    {
+      "path": "config.json",
+      "bytes": 1798,
+      "sha256": "ad0c99844d84df604a80283fbeedead0f77c10d29694e5e462229f1aa1df208d"
+    },
+    {
+      "path": "generation_config.json",
+      "bytes": 236,
+      "sha256": "5505d350f4d2e97546fa75b6e41f167eec6b68f72274af6e7456c6c5e583526a"
+    },
+    {
+      "path": "model.safetensors",
+      "bytes": 5367138000,
+      "sha256": "c2b92b0eb8d8d94b839f186d4fc6a622dca4e512ca893b5b191439db56cb86a3"
+    },
+    {
+      "path": "model.sig",
+      "bytes": 8437,
+      "sha256": "246698596e4631cc1e280c49295843ef2b4bd2849c821058bd7e7ec65dae1176"
+    },
+    {
+      "path": "processor_config.json",
+      "bytes": 789,
+      "sha256": "b3a681c77881e9281d68d3e88f525f48242f2eec4cb311b73a4686507c1a5437"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 13385514,
+      "sha256": "15021f1dcf6a15acdd41da0894165be39af26e75ca96b0bcd9db9a444fa62461"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "bytes": 118519,
+      "sha256": "bd6d42822612120f084dfedaf9774a6ea66df8ad262e90ec3a0855c87cde56ca"
+    }
+  ],
+  "excludedUpstream": [
+    {
+      "path": ".gitattributes",
+      "bytes": 1950
+    },
+    {
+      "path": "assets/accuracy_vs_speed_v4.png",
+      "bytes": 250091
+    },
+    {
+      "path": "assets/doclang.png",
+      "bytes": 789546
+    },
+    {
+      "path": "assets/granite_docling_v2.png",
+      "bytes": 852033
+    },
+    {
+      "path": "assets/prompts.png",
+      "bytes": 318224
+    },
+    {
+      "path": "docling_technical_report_p1.png",
+      "bytes": 332022
+    }
+  ],
+  "weightsFromHubMetadata": true,
+  "totalBytes": 5380675848
+}

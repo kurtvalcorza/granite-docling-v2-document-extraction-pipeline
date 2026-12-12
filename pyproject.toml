@@ -1,0 +1,49 @@
+[project]
+name = "granite-docling-v2-document-extraction-pipeline"
+version = "0.1.0"
+description = "DIMER pipeline for IBM Granite Docling V2: page image to DocLang conversion and bounded LoRA adaptation on handwritten lines"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+authors = [{ name = "Kurt Valcorza" }]
+dependencies = [
+  "torch==2.14.0",
+  "torchvision==0.29.0",
+  "transformers==5.27.0",
+  "peft==0.22.0",
+  "docling-core==2.110.0",
+  "doclang==0.11.0",
+  "safetensors==0.8.0",
+  "numpy==2.5.3",
+  "pillow==13.0.0",
+  "huggingface-hub==2.7.0",
+  "pyarrow==25.0.1",
+]
+[project.optional-dependencies]
+dev = ["pytest==8.4.2", "ruff==0.16.6"]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+[tool.hatch.build.targets.wheel]
+packages = ["src/granite_docling_v2_document_extraction_pipeline"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not model_backed and not network'"
+markers = [
+  "model_backed: needs the real 500M weights and takes minutes on the CPU; run with -m model_backed",
+  "network: fetches the pinned Belfort lines (43 MB, cached), real pages (117 MB), sample page and fonts; run with -m network",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+# Generated notebooks and the Markdown code samples in docs/ are not hand-formatted source.
+extend-exclude = ["*.ipynb", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# probe/ is finished throwaway code whose scripts import each other as top-level modules; its import order is left as written.
+"probe/**" = ["I001"]
