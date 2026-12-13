@@ -106,7 +106,7 @@ Use the Colab CLI in `NVIDIA-Container` as user `kurt` (see the `colab-cli-seria
 
 | Result | Action |
 |---|---|
-| `peak_gpu_gb` > 13 or `projected_minutes` > 60 | **Stop.** Give Kurt the numbers and three options: fewer epochs, fewer pages, approach B |
+| `peak_gpu_gb` > 13 or `projected_minutes` > 105 (60 until Kurt raised it on 2026-12-11) | **Stop.** Give Kurt the numbers and three options: fewer epochs, fewer pages, approach B |
 | `frozen_cer_validation` < 0.10 | **Stop.** Task goes back to Kurt |
 | `loss_last_epoch` ≥ `loss_first_epoch` | **Stop** and find the cause |
 | CER does not fall, or pages get worse | Continue; record it |
@@ -119,6 +119,8 @@ The note also fixes these values for later tasks: `LINE_DOCLANG`, `BATCH_LINES`,
 `git add probe docs .gitignore .gitattributes && git commit -m "Add T4 feasibility probe and result"`
 
 **Tasks 2 to 13 start only if Step 5 says continue.**
+
+Result, 2026-12-11: continue with 4 epochs, after a second T4 run for speed. The values are in `docs/feasibility.md`.
 
 ---
 
@@ -147,7 +149,7 @@ def test_declared_pins():
 ```
 
 - [ ] **Step 2: Run it.** `pytest tests/test_package.py -v`. Expected: FAIL, module not found.
-- [ ] **Step 3: Create the files.** Use the sibling's `pyproject.toml` and `ci.yml` with the pins above (no `torchaudio`) and the Apache-2.0 licence. `STATUS.md` declares lifecycle `scaffold`, topology `PACKAGE`, capability mode `GRADIENT-ADAPTATION`, artifact class `ADAPTER`. CI runs ruff and pytest; Task 11 adds the notebook steps.
+- [ ] **Step 3: Create the files.** Use the sibling's `pyproject.toml` and `ci.yml` with the pins above (no `torchaudio`) and the Apache-2.0 licence. `STATUS.md` declares lifecycle `scaffold`, topology `PACKAGE`, capability mode `GRADIENT-ADAPTATION`, artifact class `ADAPTER`. CI runs ruff and pytest; Task 12 adds the notebook steps.
 - [ ] **Step 4: Create `.venv` with `uv venv --python 3.12` and install with `uv pip install -e ".[dev]"` using the CPU torch index.** Expected: exit 0. Run the test: PASS.
 - [ ] **Step 5: Commit** `"Add package skeleton and CI"`.
 
@@ -206,7 +208,8 @@ def test_wrong_variant_manifest_is_refused(tiny_snapshot):
   - `doclang_to_text(doclang: str) -> str`
   - `@dataclass class Structure: headings: list[str]; tables: list[list[list[str]]]; counts: dict[str, int]`
   - `structure(doclang: str) -> Structure`
-  - `to_document(doclang: str) -> DoclingDocument`, raising `DocLangParseError`
+  - `to_document(doclang: str) -> DoclingDocument`, raising `DocLangParseError`, also when none of the page's text survives
+  - `lost_text(doclang: str, document: DoclingDocument) -> str`: the page text docling-core dropped, `""` when none. `export_document` warns with it.
   - `export_document(doclang: str, stem: str | Path, *, truncated: bool = False) -> dict[str, Path]`
   - `LINE_DOCLANG: str` (from Task 1), `line_target(text: str) -> str`
 
@@ -337,6 +340,7 @@ def test_batch_equals_single(tiny):
   - `@dataclass(frozen=True) class Page: id: str; image: Image.Image; doclang: str | None; group: str; layout: str | None; source: str`
   - `build_rendered_pages(seed: int = 42) -> dict[str, list[Page]]` with 48 `train`, 12 `validation`, 12 `test`
   - `fetch_real_pages(cache_dir=None) -> dict[str, list[Page]]` with 4 `validation`, 8 `test`, `doclang=None`
+    (since Task 11b each also has `reference_text`, its PDF text; `Page` gained that last field, default `None`)
   - `fetch_demo_page(cache_dir=None) -> Page`
   - `font_path(bold: bool = False) -> Path`, `FONT_DIR: Path`, `pages_digest(pages) -> str`, `PAGES_DIGEST: str`, `REAL_PAGE_PINS: tuple[dict, ...]`
 
@@ -389,10 +393,13 @@ def test_changed_font_is_refused(font_copy, monkeypatch):
 - Test: `tests/test_retention.py`
 
 **Interfaces:**
-- Consumes: `structure`, `doclang_to_text`, `to_document`, `Page`, and `convert` results.
+- Consumes: `structure`, `doclang_to_text`, `to_document`, `lost_text`, `Page`, and `convert` results.
 - Produces:
-  - `RENDERED_WER_RISE = 0.02`, `REAL_WER_CHANGE = 0.10`
-  - `match_structure(reference: str, output: str) -> dict[str, int]` with `headings_correct, headings_total, tables_correct, tables_total`
+  - `RENDERED_WER_RISE = 0.02`, `REAL_WER_CHANGE = 0.10`, `PAGE_WER_CHANGE = 0.25` (one page, both groups; added
+    2026-12-11 with the limits on extra and lost headings and tables, see spec 5.6)
+  - Changed 2026-12-12 (Task 11b): `real_change` and `REAL_WER_CHANGE` were replaced by `real_text`, word F1 against
+    the PDF text with `REAL_F1_DROP = 0.02` and `PAGE_F1_DROP = 0.05`; `PAGE_WER_CHANGE` is for rendered pages only.
+  - `match_structure(reference: str, output: str) -> dict[str, int]` with `headings_correct, headings_total, headings_extra, tables_correct, tables_total, tables_extra`
   - `retention_report(rendered: Sequence[tuple[Page, dict, dict]], real: Sequence[tuple[Page, dict, dict]]) -> dict`; tuples are (page, frozen result, adapted result). Keys: `passed: bool`, `rules: list[dict]` (4 entries with `name, passed, value, limit`), `pages: list[dict]`.
 
 A heading is correct when its normalised CER against an unused reference heading is at most 0.10. A table is correct when row and column counts match and at least 90% of cells are equal after normalising.
@@ -408,8 +415,10 @@ def test_identical_outputs_pass(): assert retention_report(same_rendered, same_r
     ("one_table_lost", "rendered_structure"),
     ("real_wer_0.101", "real_change"),
     ("real_page_loses_every_table", "real_change"),
+    # real_change is now real_text (Task 11b, 2026-12-12): F1 against the PDF text, see spec 5.6
     ("newly_truncated", "readable"),
     ("newly_unparseable", "readable"),
+    ("newly_lossy", "readable"),
 ])
 def test_each_rule_fails_alone(case, rule):
     report = retention_report(*CASES[case])
@@ -427,7 +436,7 @@ def test_page_bad_before_tuning_is_not_blamed_on_tuning():
 `CASES` lives in the test file and is built from short synthetic pages.
 
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Compare rates with a `1e-9` tolerance. When the frozen real output is empty, WER change is 0 if the adapted output is empty too, otherwise 1.
+- [ ] **Step 3: Implement.** A page is readable when it is not truncated, `to_document` accepts it and `lost_text` is empty. Compare rates with a `1e-9` tolerance. When the frozen real output is empty, WER change is 0 if the adapted output is empty too, otherwise 1.
 - [ ] **Step 4: Run.** Expected: PASS.
 - [ ] **Step 5: Commit** `"Add page retention check"`.
 
@@ -451,7 +460,9 @@ def test_page_bad_before_tuning_is_not_blamed_on_tuning():
   - `@dataclass class Example: id: str; image: Image.Image; prompt: str; target: str; group: str`
   - `class FeatureStore: add(example) -> None; batch(ids) -> dict; bytes_on_disk: int; close()`
   - `batch_loss(model, batch: dict) -> torch.Tensor`
-  - `select_epoch(history: list[dict]) -> tuple[int, bool]` returning (epoch, retention passed)
+  - `EPOCHS = 4`, `LEARNING_RATE = 1e-4`, `BATCH_LINES = 8`, `BATCH_PAGES = 2`, `PART_LINES = 2`, `PART_PAGES = 1`
+  - `merged_adapter(model)`, a context manager: the adapter is merged inside it and the original weights are back, bit for bit, after it, also after an error
+  - `select_epoch(cer: dict[int, float], pages_pass: Callable[[int], bool]) -> tuple[int, bool]` returning (epoch, retention passed)
   - `.adapt(train, val, *, pages=None, real_pages=None, epochs=EPOCHS, lr=LEARNING_RATE, seed=42, progress=None) -> dict`
   - `.remove_adapter() -> None`
 
@@ -492,9 +503,23 @@ def test_failure_restores_the_original(tiny):
     assert tiny.adapter is None and tiny.transcribe(lines) == before
 
 def test_epoch_selection():
-    h = [row(0, 0.5, True), row(1, 0.9, True), row(2, 0.3, False), row(3, 0.8, True)]
-    assert select_epoch(h) == (3, True)                       # epoch 0 never wins; epoch 2 fails retention
-    assert select_epoch([row(0, .5, True), row(1, .4, False), row(2, .3, False)]) == (2, False)
+    checked = []
+    def pages_pass(epoch): checked.append(epoch); return epoch in {1, 3}
+    assert select_epoch({0: .5, 1: .9, 2: .3, 3: .8}, pages_pass) == (3, True)   # epoch 0 never wins; 2 fails retention
+    assert checked == [2, 3]                                  # lowest CER first, and it stops at the first pass
+    assert select_epoch({0: .5, 1: .4, 2: .3}, lambda epoch: False) == (2, False)
+
+def test_parts_give_the_same_gradients(tiny):
+    assert_close(gradients(tiny, part=8), gradients(tiny, part=2))
+
+def test_merging_changes_nothing_after_it(tiny):
+    before, attached = base_weights(tiny), tiny.transcribe(lines)
+    with merged_adapter(tiny.model): assert tiny.transcribe(lines) == attached
+    assert all(torch.equal(a, b) for a, b in zip(before, base_weights(tiny), strict=True))
+
+def test_scored_images_are_encoded_once(tiny, count_vision_calls):
+    tiny.adapt(train, val, epochs=2)
+    assert count_vision_calls.per_image == 1
 
 def test_2b_is_refused():
     with pytest.raises(ValueError, match="500m"): pipeline_stub(variant="2b").adapt(train, val)
@@ -505,7 +530,7 @@ Histories are compared without their timing fields.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement the feature store.** For each image: ask the router once, call the processor with that route, run `model.model.get_image_features` under `no_grad`, and save `pooler_output` plus the three DeepStack tensors to one float32 safetensors file in a temporary folder. `batch` rebuilds `GraniteDoclingImageFeaturesOutput` with per-image lists, as the model expects, and the model is called with `mm_encoder_outputs={"image": …}` and no `pixel_values`.
 - [ ] **Step 4: Implement `batch_loss`.** Left-pad, pass `attention_mask`, `logits_to_keep=K` and `labels[:, -K:]`, and return the model's own loss.
-- [ ] **Step 5: Implement `adapt`.** Attach with `peft.get_peft_model`, which injects the LoRA layers into the base model in place. Keep `.model` pointing at that base model, so paths such as `model.model.get_image_features` stay valid; keep the PEFT wrapper separately for `disable_adapter()` and `unload()`. Use AdamW with no weight decay, gradient clipping at 1.0, and gradient checkpointing with `use_reentrant=False`. Each epoch visits every line and page once, in separate batches, in one seeded order. After each epoch, score validation lines and run the retention check on the 12 rendered and 4 real validation pages. Keep each epoch's LoRA tensors in CPU memory (about 28 MB) and restore the selected one. `pages` and `real_pages` default to Task 7's sets, so bring-your-own-data runs also get the retention check.
+- [ ] **Step 5: Implement `adapt`.** Attach with `peft.get_peft_model`, which injects the LoRA layers into the base model in place. Keep `.model` pointing at that base model, so paths such as `model.model.get_image_features` stay valid; keep the PEFT wrapper separately for `disable_adapter()` and `unload()`. Use AdamW with no weight decay, gradient clipping at 1.0, and no gradient checkpointing. Compute each batch in parts of `PART_LINES` or `PART_PAGES`, weighting every part by its target tokens, so the gradients equal those of the whole batch. If a part runs out of GPU memory, halve it and repeat the batch; at one sample, raise. Each epoch visits every line and page once, in separate batches, in one seeded order. After each epoch, score the validation lines from stored features with the adapter merged. After the last epoch, run the retention check on the 12 rendered and 4 real validation pages for the epoch with the lowest CER, and go on to the next lowest only if it fails. Keep each epoch's LoRA tensors in CPU memory (about 28 MB) and restore the selected one. `pages` and `real_pages` default to Task 7's sets, so bring-your-own-data runs also get the retention check.
 - [ ] **Step 6: Run.** Expected: PASS on CPU.
 - [ ] **Step 7: Commit** `"Add LoRA fine-tuning with retention check"`.
 
@@ -575,7 +600,7 @@ Each `damage` function returns a damaged copy of the saved folder.
 - [ ] **Step 2: Prove the test split is untouched.** A test asserts the notebook source contains neither `["test"]` nor `['test']`.
 - [ ] **Step 3: GATE A. Ask Kurt, then run it** as in Task 1, Step 4.
 - [ ] **Step 4: Write `docs/phase3-result.md`**: CER per epoch, the four retention rules, peak memory, minutes, reload result.
-- [ ] **Step 5: Decide.** If retention fails on the validation pages, or the run exceeds 13 GB or 60 minutes, **stop and take it to Kurt**. Otherwise continue.
+- [ ] **Step 5: Decide.** If retention fails on the validation pages, or the run exceeds 13 GB or 105 minutes, **stop and take it to Kurt**. Otherwise continue.
 - [ ] **Step 6: Commit** `"Record full-size T4 training run"`.
 
 ---
@@ -605,6 +630,7 @@ def test_default_path_has_no_upload_or_token(nb):
     assert not cells_calling(nb, "notebook_login") and "HF_TOKEN" not in learner_code(nb)
 def test_reads_nothing_from_this_repository(nb): assert "granite-docling-v2-document-extraction-pipeline/" not in code(nb)
 def test_limits_are_not_changed(nb): assert "RENDERED_WER_RISE = 0.02" in code(nb) and "REAL_WER_CHANGE = 0.10" in code(nb)
+# Since 2026-12-12 (Task 11b) the real-page limits are REAL_F1_DROP = 0.02 and PAGE_F1_DROP = 0.05; see spec 5.6.
 def test_required_statements(nb):
     for s in REQUIRED_STATEMENTS: assert s in markdown(nb)
 ```

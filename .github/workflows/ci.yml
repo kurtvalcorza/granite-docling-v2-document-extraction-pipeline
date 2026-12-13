@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU-only torch at the pinned versions
+        run: python -m pip install --upgrade pip && python -m pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install the package with its pinned runtime and dev dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Unit tests
+        run: pytest
+      - name: Release assets (notebook, model card, status)
+        run: python tools/validate_release_assets.py
+      - name: Notebook matches its generator
+        run: python tools/build_notebook.py --check
+      - name: Phase 3 run notebook matches its generator
+        run: python probe/build_phase3_notebook.py --check
+      - name: 2B page run notebook matches its generator
+        run: python probe/build_two_b_notebook.py --check

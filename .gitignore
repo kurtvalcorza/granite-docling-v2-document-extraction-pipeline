@@ -1,0 +1,28 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+outputs/
+.DS_Store
+
+# Model weights are pulled locally; only small config/tokenizer files are committable
+weights/**/*.safetensors
+weights/**/*.ckpt
+weights/**/*.bin
+weights/**/*.pt
+weights/**/*.pth
+weights/**/*.pkl
+weights/**/*.pickle
+weights/**/*.onnx
+weights/**/.cache/
+
+# Digest-pinned Belfort row-group cache (fetched over range requests at run time; never vendored)
+weights/belfort/
+
+# Digest-pinned real pages, sample page and fonts (fetched at run time; never vendored)
+weights/pages/
+
+# Agent scratch
+.superpowers/

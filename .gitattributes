@@ -1,0 +1,14 @@
+# LF everywhere, so digests and generated files match on Windows and Linux.
+* text=auto eol=lf
+
+# Snapshot files are digest-verified byte-for-byte against dimer-base-manifest.json; never convert their line endings.
+weights/** -text
+
+# The page fonts are checked against a digest.
+*.ttf -text
+
+# Executed notebooks are recorded byte-for-byte as hosted-run evidence.
+docs/execution-evidence/** -text
+
+# Raw results of the full-size T4 run, kept byte-for-byte; their digests are in docs/phase3-result.md.
+probe/phase3-run/** -text
