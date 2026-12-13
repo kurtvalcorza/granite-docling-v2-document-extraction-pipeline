@@ -5,8 +5,9 @@
 The summary cell of the tutorial (Section 12) prints, after its last write of `outputs/results.json`, a line
 `BEGIN`, the file's text exactly as written, a line `END`, and the line `results.json sha256 <digest>`. This
 takes the text between the two marker lines from the stdout of the executed notebook, checks it against that
-digest and writes it byte for byte. A digest that does not match, markers that are missing or printed twice,
-or an output file that exists already, are refused and nothing is written.
+digest and writes it byte for byte. A digest that does not match, markers that are missing, printed twice or
+not on a line of their own, or an output path that exists already (a dangling link included), are refused and
+nothing is written.
 
 A browser run and a Colab CLI run keep stdout the same way, so both can be recorded like this. Run by hand; it
 is not part of the package.
@@ -17,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -42,6 +44,9 @@ def cut(notebook: dict) -> tuple[bytes, str]:
     begin, end = f"{BEGIN}\n", f"{END}\n"
     if text.count(begin) != 1 or text.count(end) != 1:
         raise ValueError("the markers of results.json must be printed exactly once each")
+    for marker in (BEGIN, END):
+        if len(re.findall(rf"^{re.escape(marker)}$", text, re.M)) != 1:
+            raise ValueError(f"the marker {marker!r} must be printed once on a line of its own")
     start = text.index(begin) + len(begin)
     stop = text.index(end)
     if stop < start or (stop > start and text[stop - 1] != "\n"):
@@ -59,7 +64,7 @@ def cut(notebook: dict) -> tuple[bytes, str]:
 def extract(notebook_path: str | Path, out: str | Path) -> str:
     """Write the printed results.json of an executed notebook to `out`. Returns its SHA-256."""
     out = Path(out)
-    if out.exists():
+    if os.path.lexists(out):
         raise ValueError(f"{out} exists already; it is not overwritten")
     data, digest = cut(json.loads(Path(notebook_path).read_text(encoding="utf-8")))
     out.parent.mkdir(parents=True, exist_ok=True)

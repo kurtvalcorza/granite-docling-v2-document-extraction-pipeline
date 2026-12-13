@@ -32,6 +32,7 @@ RESULTS = {
     },
     "pages": {"passed": False},
     "notebook_source": {"module_sha256": "a" * 64},
+    "adapt": {"replay": {"pages": [f"r-{i}" for i in range(16)], "dropped": [], "targets_sha256": "0" * 64}},
 }
 # The notebook's sentences, written out here so a change to them in the template is noticed.
 NO_GAIN = "No CER gain: the adapted model is not better than the frozen one on the 140 test lines."
@@ -211,7 +212,12 @@ def recorded(tmp_path: Path, gain: float, passed: bool) -> Path:
     lines = {**RESULTS["lines"], "cer_gain": gain}
     (folder / "results.json").write_text(
         json.dumps(
-            {"lines": lines, "pages": {"passed": passed}, "notebook_source": RESULTS["notebook_source"]}
+            {
+                "lines": lines,
+                "pages": {"passed": passed},
+                "notebook_source": RESULTS["notebook_source"],
+                "adapt": RESULTS["adapt"],
+            }
         ),
         encoding="utf-8",
     )
@@ -382,3 +388,43 @@ def test_a_legitimate_candidate_is_accepted(tmp_path, monkeypatch, token):
 def test_scaffold_needs_no_result(tmp_path, monkeypatch):
     lifecycle_root(tmp_path, monkeypatch, "scaffold", NO_RESULT_CARD, None)
     validator.validate_release_status()
+
+
+# --- RR2-03: the recorded run must show its replay pages -------------------------------------------
+
+
+def test_the_minimum_of_replay_pages_is_that_of_the_package():
+    from granite_docling_v2_document_extraction_pipeline import adaptation
+
+    assert validator.MIN_REPLAY_PAGES == adaptation.MIN_REPLAY_PAGES == 16
+
+
+@pytest.mark.parametrize(
+    "adapt",
+    [
+        None,
+        {},
+        {"replay": None},
+        {"replay": {"dropped": []}},
+        {"replay": {"pages": "r-0"}},
+        {"replay": {"pages": [f"r-{i}" for i in range(15)], "dropped": ["r-15"]}},
+    ],
+    ids=["no adapt", "no replay", "replay null", "no pages", "pages not a list", "15 pages"],
+)
+def test_a_recorded_run_without_enough_replay_pages_is_refused(root, adapt):
+    validator.validate_card_results(card(ROWS), root=root)
+    path = root / "docs/execution-evidence/run1/results.json"
+    results = json.loads(path.read_text(encoding="utf-8"))
+    if adapt is None:
+        del results["adapt"]
+    else:
+        results["adapt"] = adapt
+    path.write_text(json.dumps(results), encoding="utf-8")
+    with pytest.raises(validator.ValidationError, match="replay"):
+        validator.validate_card_results(card(ROWS), root=root)
+
+
+def test_the_replay_check_waits_for_a_recorded_result(root):
+    """Before a result is recorded nothing is read, so no replay record is needed."""
+    (root / "docs/execution-evidence/run1/results.json").unlink()
+    validator.validate_card_results(card("No test result has been recorded yet.\n", source=False), root=root)

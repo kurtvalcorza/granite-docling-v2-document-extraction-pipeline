@@ -1106,6 +1106,73 @@ def test_usable_replay_pages_are_trained_on_with_the_frozen_output(tiny, monkeyp
     assert result["page_digest"] == pages_digest(used), "the digest of the checked pages is unchanged"
 
 
+@pytest.mark.parametrize("token", ["<|pad|>", "<|end_of_text|>"])
+def test_a_frozen_output_that_parses_but_holds_a_control_token_is_dropped(tiny, capsys, monkeypatch, token):
+    monkeypatch.setattr(adaptation, "MIN_REPLAY_PAGES", 1)
+    doclang = f"<doclang><text>a {token}</text></doclang>"
+    adaptation.to_document(doclang)  # docling-core reads it, so only check_targets can drop it
+    pages = [page(f"r-{index}", f"Page {index}", "real") for index in range(2)]
+    examples = [adaptation._page_example("replay", p, "") for p in pages]
+    results = [{"doclang": GOOD, "truncated": False}, {"doclang": doclang, "truncated": False}]
+    usable, dropped = adaptation.replay_targets(tiny.processor, examples, results)
+    assert [e.id for e in usable] == ["replay/pages/r-0"] and dropped == ["r-1"]
+    printed = capsys.readouterr().out.splitlines()
+    assert printed == [f"replay page r-1 dropped: the target contains the control token {token}"]
+
+
+@pytest.mark.parametrize("usable", [15, 16])
+def test_the_minimum_of_usable_replay_pages_is_16(tiny, monkeypatch, usable):
+    """The tiny fixture sets the minimum to 0; here it is the real value."""
+    monkeypatch.setattr(adaptation, "MIN_REPLAY_PAGES", 16)
+    pages = [page(f"r-{index}", f"Page {index}", "real") for index in range(17)]
+    examples = [adaptation._page_example("replay", p, "") for p in pages]
+    results = [{"doclang": GOOD, "truncated": index >= usable} for index in range(17)]
+    if usable < 16:
+        with pytest.raises(RuntimeError, match=r"only 15 of 17 replay pages .* 16 are needed"):
+            adaptation.replay_targets(tiny.processor, examples, results)
+    else:
+        found, dropped = adaptation.replay_targets(tiny.processor, examples, results)
+        assert len(found) == 16 and dropped == ["r-16"]
+
+
+def test_a_run_with_usable_and_dropped_replay_pages(tiny, monkeypatch):
+    """Of three replay pages one is usable; the two dropped ones never reach a batch."""
+    monkeypatch.setattr(adaptation, "MIN_REPLAY_PAGES", 1)
+    replay = [*REAL_PAGES["replay"], page("r-replay-2", "Tide tables", "real")]
+    real = NoTestSplit(validation=REAL_PAGES["validation"], replay=replay, test=NEVER_READ)
+    ids = [f"replay/pages/{p.id}" for p in replay]
+    batches, original = record_batches(monkeypatch), adaptation.generate_stored
+    frozen = [
+        {"doclang": GOOD, "truncated": False},
+        {"doclang": GOOD, "truncated": True},
+        {"doclang": "<doclang><text>a <|pad|></text></doclang>", "truncated": False},
+    ]
+
+    def generate(pipe, store, wanted, *, lines, adapted):
+        if list(wanted) != ids:
+            return original(pipe, store, wanted, lines=lines, adapted=adapted)
+        return frozen
+
+    monkeypatch.setattr(adaptation, "generate_stored", generate)
+    seen, batch = set(), FeatureStore.batch
+
+    def watched_batch(store, wanted):
+        seen.update(wanted)
+        return batch(store, wanted)
+
+    monkeypatch.setattr(FeatureStore, "batch", watched_batch)
+    result = tiny.adapt(TRAIN, VAL, epochs=2, **DATA | {"real_pages": real})
+    assert result["replay"] == {
+        "pages": ["r-replay-0"],
+        "dropped": ["r-replay-1", "r-replay-2"],
+        "targets_sha256": adaptation.targets_digest([("r-replay-0", GOOD)]),
+    }
+    assert result["data"]["train_pages"] == 4 and result["data"]["replay_pages"] == 1
+    trained = {i for _, taken in batches for i in taken}
+    assert ids[0] in trained and ids[0] in seen
+    assert not {ids[1], ids[2]} & (trained | seen), "a dropped page was trained on"
+
+
 def test_the_target_digest_depends_on_ids_and_targets():
     digest = adaptation.targets_digest
     assert digest([("a", "x")]) != digest([("b", "x")]) != digest([("b", "y")])
@@ -1398,6 +1465,15 @@ REFUSALS = {
     "replay page is a validation page": (
         {"real_pages": NoTestSplit(validation=REAL_PAGES["validation"], replay=REAL_PAGES["validation"])},
         "r-val-0.*twice",
+    ),
+    # A fresh id, so only the image check can see it: the same picture as validation page r-val-0.
+    "replay page with the image of a validation page": (
+        {
+            "real_pages": NoTestSplit(
+                validation=REAL_PAGES["validation"], replay=[page("r-dup", "Report", "real")]
+            )
+        },
+        "appears in both train and validation",
     ),
     "real page in training": (with_pages(train=REAL_PAGES["validation"]), "r-val-0.*rendered"),
     "page without target": (with_pages(train=[NO_DOCLANG]), "p-x"),

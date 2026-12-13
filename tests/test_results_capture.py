@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -117,6 +118,30 @@ def damaged(printed: str, change) -> dict:
         (lambda text: text.replace("results.json sha256 ", "sha256 "), "sha256 line"),
         (lambda text: text.replace(extractor.END, "end"), "markers"),
         (lambda text: text + text, "markers"),
+        (lambda text: text.replace(f"{extractor.BEGIN}\n", ""), "markers"),
+        (
+            lambda text: (
+                text.replace(extractor.BEGIN, "@@")
+                .replace(extractor.END, extractor.BEGIN)
+                .replace("@@", extractor.END)
+            ),
+            "end marker",
+        ),
+        (
+            lambda text: text.replace(f"{extractor.BEGIN}\n", f"printed {extractor.BEGIN}\n"),
+            "line of its own",
+        ),
+        (lambda text: re.sub(r"(results\.json sha256 [0-9a-f]{64})", r"\1 extra", text), "sha256 line"),
+    ],
+    ids=[
+        "edited body",
+        "no digest line",
+        "no end marker",
+        "printed twice",
+        "no begin marker",
+        "end before begin",
+        "begin mid-line",
+        "text after the digest",
     ],
 )
 def test_a_damaged_print_is_refused(nb, tmp_path, change, message):
@@ -138,3 +163,20 @@ def test_an_existing_file_is_not_overwritten(nb, tmp_path):
     with pytest.raises(ValueError, match="exists"):
         extractor.extract(notebook, out)
     assert out.read_bytes() == before
+
+
+def test_a_dangling_link_at_the_output_path_is_not_followed(nb, tmp_path):
+    printed = run_summary(nb, tmp_path)
+    notebook = tmp_path / "executed.ipynb"
+    notebook.write_text(json.dumps(executed(printed, 0)), encoding="utf-8")
+    target = tmp_path / "elsewhere" / "results.json"
+    target.parent.mkdir()
+    out = tmp_path / "recorded.json"
+    try:
+        os.symlink(target, out)
+    except (OSError, NotImplementedError) as error:
+        pytest.skip(f"symbolic links cannot be made here: {error}")
+    assert not out.exists() and os.path.lexists(out)
+    with pytest.raises(ValueError, match="exists"):
+        extractor.extract(notebook, out)
+    assert not target.exists()

@@ -33,11 +33,12 @@ until the final scoring, as now.
    looked at one by one, as the existing pins were, and recorded in `docs/DATA.md`.
 2. **Targets are the frozen model's own output.** Before tuning, the frozen 500M converts each replay page with the
    same prompt, greedy decoding and 4096-token budget as `convert`. That DocLang becomes the page's training target.
-   A page whose frozen output is truncated or does not parse is dropped and the drop is printed. Fewer than 16 usable
-   pages stops the run with one line. No label is needed, and none is taken from DocLayNet.
+   A page is dropped, and the drop is printed, when its frozen output is truncated, does not parse, has no text, or
+   fails `check_targets` (longer than `MAX_PAGE_TARGET`, 1536 tokens, or holding a foreign control token). Fewer than
+   16 usable pages stops the run with one line. No label is needed, and none is taken from DocLayNet.
 3. **Training mix.** The replay pages join the drawn training pages in the `pages` group. The loss, the batching and the
-   epoch selection stay as they are. `results.json` and the adapter manifest record the replay page ids, how many
-   were dropped, and a digest of their targets.
+   epoch selection stay as they are. `results.json` and the adapter manifest record the ids of the replay pages used
+   (`pages`), the list of ids of the pages dropped (`dropped`), and a digest of their targets.
 4. **results.json is printed.** The last cell that writes `results.json` prints it verbatim between two marker lines,
    followed by its SHA-256. Recording a run then means cutting the text between the markers from the executed
    notebook, writing it to `docs/execution-evidence/<run>/results.json`, and checking the SHA-256. This works the same
@@ -49,6 +50,10 @@ until the final scoring, as now.
   pre-pass adds about 4 minutes (about 10 s a page), and the larger page group adds an estimated 5 to 8 minutes over
   four epochs. The calculated total is about 98 to 101 minutes. If the builder's calculation from the recorded stage
   times exceeds 100 minutes, the replay set drops to 16 pages; it is not raised above 24.
+  - Superseded on 2026-12-13: the rule above is kept for the record but no longer applies. The builder's calculation
+    from the recorded stage times came to about 99.6 to 102.5 minutes by the notebook's timer (about 101 to 104 with
+    installation), above the 100-minute trigger. Kurt decided on 2026-12-13 to keep all 24 replay pages rather than
+    drop to 16. The estimate is calculated, not measured; the spec limit of 105 minutes is unchanged.
 - Memory: replay pages are the same size class as the real validation pages, which already run on the T4.
 - Download: the pages come from the shards and row groups already read, so no new shard is opened.
 - The 140 test lines are scored a second time. The card says how many times they have been scored, as it already

@@ -116,7 +116,11 @@ The retention check compares each page with the adapter off and on. It passes wh
 Rendered pages are cleaner than real scans, so passing the retention check shows that tuning did not break clean page
 conversion, not that real documents are unaffected. Rule 3 replaced an earlier real-page rule on 2026-12-12, after the
 validation run, and its limits were set from the 4 validation pages, so a pass on validation pages is not independent
-evidence. The 8 real test pages are the first fair test.
+evidence. The 8 real test pages are not a first look either: they were scored on 2026-12-12, in the run whose
+retention check failed, and replay training was added because of that result. The replay pages come from other
+documents of the same three files as the validation and test pages, and 6 of them share a publisher footer, word for
+word, with the 4 test pages of file 4 (`docs/DATA.md`). A score on the 8 real test pages after this change is a second
+scoring of the same pages, by a method changed after the first one.
 
 ###### Approaches to uncertainty and variability
 

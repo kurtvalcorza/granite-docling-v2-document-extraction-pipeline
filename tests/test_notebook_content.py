@@ -177,6 +177,14 @@ def test_training_replays_the_real_pages(nb):
     assert "real_val_pages = {'validation': real['validation'], 'replay': real['replay']}" in data_cell
 
 
+def test_bring_your_own_data_replays_the_validation_and_replay_pages_only(nb):
+    """Section 14 gives `adapt` the same real pages as the default path, and never the test pages."""
+    byod = next(s for s in learner_cells(nb) if "USE_BYOD = False" in s)
+    calls = re.findall(r"pipe\.adapt\((.*)\)", byod)
+    assert len(calls) == 1 and "real_pages=real_val_pages" in calls[0]
+    assert not re.search(r"\btest_pages\b|real\[['\"]test['\"]\]", byod)
+
+
 def test_scoring_uses_pairs_and_saves_no_line_text(nb):
     source = learner_code(nb)
     assert "convert_batch([page.image for page in pages], batch_size=2, use_adapter=adapted)" in source
