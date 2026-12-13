@@ -28,15 +28,16 @@ A LoRA adapter for IBM Granite Docling V2 500M (`ibm-granite/granite-docling-v2-
 document structure. The adapter is trained to transcribe single handwritten lines of French, while a retention check
 guards the base model's page conversion.
 
-- **Adapter:** LoRA rank 16 on all 28 decoder layers, trained in float32 for at most 4 epochs at learning rate 1e-4.
-  The epoch kept is the one with the lowest validation CER that passes the retention check; epoch 0 (no adapter) is
+- **Adapter:** LoRA rank 16 on all 28 decoder layers, trained in float32 for at most 4 epochs at learning rate 1e-4,
+  on 600 handwritten lines with 48 drawn pages and up to 24 real replay pages mixed in. A replay page's target is the
+  frozen model's own output, so tuning holds real-page conversion where the untuned model has it. The epoch kept is the one with the lowest validation CER that passes the retention check; epoch 0 (no adapter) is
   never kept.
 - **Base weights:** `model.safetensors`, 1,153,217,716 bytes, SHA-256
   `eb24074394103f012c7286c221bcc44bd90724b1d0ee7a592efb205cdeac8338`. The manifest lists 9 files, 1,166,755,289 bytes
   in all (`weights/granite-docling-v2-500m/dimer-base-manifest.json`).
 - **Format:** `adapter_model.safetensors`, `adapter_config.json` and a manifest that records the base revision and
-  weight digest, every file's size and digest, the training settings, the sample digest, the metrics and the retention
-  result. No pickle file is written or read.
+  weight digest, every file's size and digest, the training settings, the sample digest, the replay page ids with a
+  digest of their targets, the metrics and the retention result. No pickle file is written or read.
 - **Licence:** Apache-2.0 for the base model, this repository and the adapter. The Belfort lines are MIT.
 
 ## Immutable provenance
@@ -46,7 +47,7 @@ guards the base model's page conversion.
 | Base model | `ibm-granite/granite-docling-v2-500m` at `5c755096c2bda47ca448794fb842f758dd959a58` |
 | Optional 2B model (inference only, off by default) | `ibm-granite/granite-docling-v2-2b` at `1188de9c73d1944d15bbd03ea8691fffe9d1ac09` |
 | Handwritten lines | `Teklia/Belfort-line` parquet conversion at `c4a74bbd39f2df314752e7e6026649a39d365cbb`, 800 lines, seed 42 |
-| Real pages | DocLayNet v1.2 at `0daf93102e2efce76c3e11a274a5e0d0969391d3`, 4 validation and 8 test pages |
+| Real pages | DocLayNet v1.2 at `0daf93102e2efce76c3e11a274a5e0d0969391d3`, 4 validation and 8 test pages, and 24 replay pages for training from other documents |
 | Drawn pages | 72 pages from `build_rendered_pages()`, seed 42, pinned by `PAGES_DIGEST` |
 | Runtime | `tutorials/requirements-colab.lock.txt`, hash-locked, Transformers 5.27.0, PEFT 0.22.0, torch 2.14.0 |
 

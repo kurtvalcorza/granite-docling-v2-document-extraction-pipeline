@@ -26,6 +26,7 @@ from granite_docling_v2_document_extraction_pipeline.doclang import (
 from granite_docling_v2_document_extraction_pipeline.pages import (
     PAGES_DIGEST,
     REAL_PAGE_PINS,
+    REPLAY_PAGES,
     build_rendered_pages,
     fetch_demo_page,
     fetch_real_pages,
@@ -586,11 +587,12 @@ def pdf_text(shard, row):
 
 @pytest.fixture
 def fake_shards(tmp_path, monkeypatch):
-    """Two small shards with one pinned page each, and an opener that counts how often each is opened."""
+    """Two small shards with one pinned and one replay page each, and an opener that counts how often each is
+    opened. The replay pins come last, so they are not in order of shard."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    opened, pins, shards = [], [], {}
+    opened, pins, replay, shards = [], [], [], {}
     for number, split in ((0, "validation"), (3, "test")):
         images = [png((number, row, 9)) for row in range(4)]
         rows = [
@@ -604,13 +606,17 @@ def fake_shards(tmp_path, monkeypatch):
         text_digest = hashlib.sha256(pdf_text(number, 1).encode("utf-8")).hexdigest()
         pin = {"split": split, "shard": number, "row": 1, "document": f"{number}.pdf", "page": 3}
         pins.append({**pin, "sha256": digest, "text_sha256": text_digest})
+        digest = hashlib.sha256(images[0]).hexdigest()
+        text_digest = hashlib.sha256(pdf_text(number, 0).encode("utf-8")).hexdigest()
+        pin = {"split": "replay", "shard": number, "row": 0, "document": f"{number}r.pdf", "page": 5}
+        replay.append({**pin, "sha256": digest, "text_sha256": text_digest})
 
     def opener(url):
         number = int(re.search(r"test-(\d{5})-of-", url).group(1))
         opened.append(number)
         return tmp_path / f"shard{number}.parquet"
 
-    monkeypatch.setattr(pages_module, "REAL_PAGE_PINS", tuple(pins))
+    monkeypatch.setattr(pages_module, "REAL_PAGE_PINS", tuple(pins + replay))
     monkeypatch.setattr(pages_module, "REAL_PAGE_SHARDS", shards)
     return opener, opened
 
@@ -622,18 +628,34 @@ def test_real_pages_are_read_once_and_only_images_are_kept(fake_shards, tmp_path
     assert {name: [page.id for page in part] for name, part in first.items()} == {
         "validation": ["doclaynet-test0-row1"],
         "test": ["doclaynet-test3-row1"],
+        "replay": ["doclaynet-test0-row0", "doclaynet-test3-row0"],
     }
     page = first["test"][0]
     assert page.group == "real" and page.doclang is None and page.layout is None
     assert "DocLayNet" in page.source and "3.pdf" in page.source
     assert page.image.getpixel((0, 0)) == (3, 1, 9)
     assert page.reference_text == pdf_text(3, 1)
-    assert sorted(path.suffix for path in cache.iterdir()) == [".png", ".png", ".txt", ".txt"]
+    assert sorted(path.suffix for path in cache.iterdir()) == [".png"] * 4 + [".txt"] * 4
+    replayed = first["replay"][1]
+    assert replayed.group == "real" and replayed.doclang is None and "3r.pdf" in replayed.source
+    assert replayed.image.getpixel((0, 0)) == (3, 0, 9) and replayed.reference_text == pdf_text(3, 0)
     assert (cache / "doclaynet-test3-row1.txt").read_bytes() == pdf_text(3, 1).encode("utf-8")
     again = fetch_real_pages(cache, opener=opener)
     assert opened == [0, 3]
     assert pages_digest(again) == pages_digest(first)
     assert [p.reference_text for p in again["validation"] + again["test"]] == [pdf_text(0, 1), pdf_text(3, 1)]
+
+
+def test_a_replay_page_with_another_digest_is_refused(fake_shards, tmp_path, monkeypatch):
+    opener, _ = fake_shards
+    wrong = tuple(
+        {**pin, "sha256": "0" * 64} if pin["split"] == "replay" else pin
+        for pin in pages_module.REAL_PAGE_PINS
+    )
+    monkeypatch.setattr(pages_module, "REAL_PAGE_PINS", wrong)
+    with pytest.raises(ValueError, match=r"doclaynet-test0-row0.png: sha256"):
+        fetch_real_pages(tmp_path / "cache", opener=opener)
+    assert not list((tmp_path / "cache").glob("doclaynet-test0-row0.*"))
 
 
 def test_only_the_image_and_the_pdf_text_are_read(fake_shards, tmp_path, monkeypatch):
@@ -699,14 +721,29 @@ def test_real_page_with_another_digest_is_refused(fake_shards, tmp_path, monkeyp
 
 
 def test_real_page_pins():
-    assert [pin["split"] for pin in REAL_PAGE_PINS] == ["validation"] * 4 + ["test"] * 8
-    assert len({pin["document"] for pin in REAL_PAGE_PINS}) == 12
-    assert len({pin["sha256"] for pin in REAL_PAGE_PINS}) == 12
+    checked = [pin for pin in REAL_PAGE_PINS if pin["split"] != "replay"]
+    assert [pin["split"] for pin in checked] == ["validation"] * 4 + ["test"] * 8
+    assert len({pin["document"] for pin in checked}) == 12
+    assert len({pin["sha256"] for pin in REAL_PAGE_PINS}) == len(REAL_PAGE_PINS)
     assert all(re.fullmatch("[0-9a-f]{64}", pin["sha256"]) for pin in REAL_PAGE_PINS)
     assert all(re.fullmatch("[0-9a-f]{64}", pin["text_sha256"]) for pin in REAL_PAGE_PINS)
-    assert len({pin["text_sha256"] for pin in REAL_PAGE_PINS}) == 12
-    kinds = [{pin["category"] for pin in REAL_PAGE_PINS if pin["split"] == s} for s in SPLITS[1:]]
+    assert len({pin["text_sha256"] for pin in REAL_PAGE_PINS}) == len(REAL_PAGE_PINS)
+    kinds = [{pin["category"] for pin in checked if pin["split"] == s} for s in SPLITS[1:]]
     assert not kinds[0] & kinds[1]
+
+
+def test_replay_pins():
+    """Pages for training only: no document of a validation or test page, no pinned row twice, and only the
+    first row group of the shards that are read anyway."""
+    replay = [pin for pin in REAL_PAGE_PINS if pin["split"] == "replay"]
+    checked = [pin for pin in REAL_PAGE_PINS if pin["split"] != "replay"]
+    assert len(replay) == REPLAY_PAGES == 24
+    assert not {pin["document"] for pin in replay} & {pin["document"] for pin in checked}
+    assert len({pin["document"] for pin in replay}) == len(replay)  # one page per document
+    places = [(pin["shard"], pin["row"]) for pin in REAL_PAGE_PINS]
+    assert len(set(places)) == len(places)
+    assert {pin["shard"] for pin in replay} == set(pages_module.REAL_PAGE_SHARDS)
+    assert all(0 <= pin["row"] < 100 for pin in replay)  # the first row group has 100 rows
 
 
 def test_pages_without_pdf_text_need_no_argument_for_it():
@@ -733,11 +770,11 @@ def test_caches_are_outside_the_model_folders_and_ignored():
 @pytest.mark.network
 def test_real_pages_from_the_hub(tmp_path):
     found = fetch_real_pages(tmp_path)
-    assert {name: len(part) for name, part in found.items()} == {"validation": 4, "test": 8}
+    assert {name: len(part) for name, part in found.items()} == {"validation": 4, "test": 8, "replay": 24}
     every = list(chain.from_iterable(found.values()))
-    assert len({image_digest(page.image) for page in every}) == 12
-    assert len(list(tmp_path.glob("*.png"))) == len(list(tmp_path.glob("*.txt"))) == 12
-    assert sum(path.stat().st_size for path in tmp_path.iterdir()) < 20_000_000
+    assert len({image_digest(page.image) for page in every}) == 36
+    assert len(list(tmp_path.glob("*.png"))) == len(list(tmp_path.glob("*.txt"))) == 36
+    assert sum(path.stat().st_size for path in tmp_path.iterdir()) < 60_000_000
     assert all(len(page.reference_text.split()) > 50 for page in every)
 
 

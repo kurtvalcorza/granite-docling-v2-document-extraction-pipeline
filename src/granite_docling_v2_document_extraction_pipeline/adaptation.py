@@ -10,6 +10,10 @@ survives. `GraniteDoclingV2Pipeline.adapt` is the entry point.
   are decoded in pairs.
 - The trained epoch with the lowest character error rate that passes the retention check is kept
   (`select_epoch`, `metrics.retention_report`).
+- Real pages of the split "replay", when given, are trained on with the frozen model's own output as the
+  target, so that tuning holds real-page conversion where the untuned model has it (`replay_targets`). The
+  frozen model converts them once before the training, as `convert` would. An output that cannot be trained
+  on drops its page, and fewer than `MIN_REPLAY_PAGES` usable pages stop the run.
 
 The measurements behind these choices are in docs/feasibility.md. Importing this module loads no model
 library.
@@ -19,6 +23,8 @@ from __future__ import annotations
 
 import contextlib
 import gc
+import hashlib
+import json
 import math
 import os
 import random
@@ -44,6 +50,7 @@ from granite_docling_v2_document_extraction_pipeline.doclang import (
     END_OF_TEXT,
     DocLangParseError,
     build_prompt,
+    doclang_to_text,
     line_target,
     to_document,
 )
@@ -75,6 +82,7 @@ PART_PAGES = 1
 SCORED_PAGES = 2  # validation pages decoded together: a pair takes about as long as one page
 GRADIENT_CLIP = 1.0
 MAX_PAGE_TARGET = 1536  # tokens, end token included: the longest target measured on a T4
+MIN_REPLAY_PAGES = 16  # replay pages with a usable frozen output; fewer stop the run
 IGNORE = -100  # label of a token that does not count in the loss
 DELETE_WAITS = (0.0, 0.2, 0.5, 1.0)  # seconds before each attempt to delete the stored features
 
@@ -137,7 +145,17 @@ def detach_lora(model) -> None:
 
 # The keys of the record `run` returns (and `adapt` keeps in `adapter`).
 RECORD_KEYS = frozenset(
-    {"settings", "data", "history", "selected_epoch", "retention", "sample_digest", "page_digest", "seconds"}
+    {
+        "settings",
+        "data",
+        "history",
+        "selected_epoch",
+        "retention",
+        "sample_digest",
+        "page_digest",
+        "replay",
+        "seconds",
+    }
 )
 
 
@@ -214,6 +232,9 @@ class Dataset:
     pages: list[Page]  # the validation pages, in the order of `val_pages`: rendered, then real
     sample_digest: str
     page_digest: str
+    # The replay pages, with empty targets until the frozen model has converted them; None without a split
+    # "replay".
+    replay: list[Example] | None = None
 
 
 def _check_settings(variant: str, epochs: object, lr: object, seed: object, progress: object) -> None:
@@ -272,7 +293,8 @@ def check_data(
 ) -> Dataset:
     """Everything that can be checked without the model. Raises `ValueError` before torch is imported.
 
-    Only the `train` and `validation` splits of the pages are used. A `test` split is not read.
+    Only the `train` and `validation` splits of the pages, and the `validation` and `replay` splits of the
+    real pages, are used. A `test` split is not read.
     """
     _check_settings(variant, epochs, lr, seed, progress)
     from granite_docling_v2_document_extraction_pipeline import pages as page_sets
@@ -288,16 +310,25 @@ def check_data(
     real_pages = page_sets.fetch_real_pages() if real_pages is None else real_pages
     train_pages, rendered = (_page_split("pages", pages, split) for split in ("train", "validation"))
     real = _page_split("real_pages", real_pages, "validation")
+    replay = _page_split("real_pages", real_pages, "replay") if "replay" in real_pages else []
     # The retention check would refuse unsuitable pages only after the training, so its own check runs now.
-    # The training pages need the same: known DocLang with text, and ids that are used once.
+    # The training pages need the same: known DocLang with text, and ids that are used once. Replay pages are
+    # real pages with a PDF text, and none of them is also a validation page.
     blank = {"doclang": "", "truncated": False}
     off, on = blank | {"adapted": False}, blank | {"adapted": True}
-    _check_comparison([(p, off, on) for p in train_pages + rendered], [(p, off, on) for p in real])
+    _check_comparison([(p, off, on) for p in train_pages + rendered], [(p, off, on) for p in real + replay])
     examples = {
         "train": [_page_example("train", page, page.doclang) for page in train_pages],
+        "replay": [_page_example("replay", page, "") for page in replay],
         "validation": [_page_example("validation", page, "") for page in rendered + real],
     }
-    check_split_disjoint({s: [{"id": e.id, "image": e.image} for e in part] for s, part in examples.items()})
+    trained = examples["train"] + examples["replay"]
+    check_split_disjoint(
+        {
+            s: [{"id": e.id, "image": e.image} for e in part]
+            for s, part in (("train", trained), ("validation", examples["validation"]))
+        }
+    )
     for page in train_pages:  # last, because reading DocLang imports docling-core
         try:
             to_document(page.doclang)
@@ -316,6 +347,7 @@ def check_data(
         pages=rendered + real,
         sample_digest=dataset_digest(lines + records),
         page_digest=page_sets.pages_digest({"train": train_pages, "validation": rendered + real}),
+        replay=examples["replay"] if "replay" in real_pages else None,
     )
 
 
@@ -456,6 +488,12 @@ class FeatureStore:
             deepstack=[features[f"deep_{i}"] for i in range(len(features) - 1)],
         )
 
+    def set_target(self, example_id: str, target: str) -> None:
+        """Give a stored example the target it gets only after it was encoded (a replay page)."""
+        import torch
+
+        self._entries[example_id].target = torch.tensor(target_ids(self.processor, target), dtype=torch.long)
+
     def target_tokens(self, ids: Iterable[str]) -> int:
         return sum(len(self._entries[example_id].target) for example_id in ids)
 
@@ -490,6 +528,57 @@ class FeatureStore:
             "labels": labels.to(device),
             "logits_to_keep": longest + 1,
         }
+
+
+# --- replay pages ---
+
+
+def targets_digest(targets: Sequence[tuple[str, str]]) -> str:
+    """SHA-256 over the `(page id, target)` pairs of the replay pages, in their order, as JSON in UTF-8."""
+    text = json.dumps([list(pair) for pair in targets], ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def replay_targets(
+    processor, examples: Sequence[Example], results: Sequence[Mapping[str, Any]]
+) -> tuple[list[Example], list[str]]:
+    """The replay examples whose frozen output can be trained on, with that output as the target, and the ids
+    of the pages that were dropped. One line is printed per dropped page.
+
+    An output is dropped when it was cut off by the token budget, when docling-core cannot read it, when it
+    has no text, or when `check_targets` refuses it (too long, or another control token). Fewer than
+    `MIN_REPLAY_PAGES` usable pages raise a `RuntimeError` with one line.
+    """
+    usable, dropped = [], []
+    for example, result in zip(examples, results, strict=True):
+        page_id, doclang = example.id.split("/", 2)[2], result["doclang"]
+        reason = None
+        if result["truncated"]:
+            reason = "the frozen output was truncated"
+        else:
+            try:
+                to_document(doclang)
+            except DocLangParseError:
+                reason = "the frozen output does not parse"
+        if reason is None and not doclang_to_text(doclang).strip():
+            reason = "the frozen output has no text"
+        if reason is None:
+            target = Example(example.id, example.image, example.prompt, doclang, example.group)
+            try:
+                check_targets(processor, [target])
+            except ValueError as error:
+                reason = str(error).split(": ", 1)[1]
+        if reason is None:
+            usable.append(target)
+        else:
+            dropped.append(page_id)
+            print(f"replay page {page_id} dropped: {reason}", flush=True)
+    if len(usable) < MIN_REPLAY_PAGES:
+        raise RuntimeError(
+            f"only {len(usable)} of {len(examples)} replay pages have a usable frozen output, and "
+            f"{MIN_REPLAY_PAGES} are needed; the run is stopped"
+        )
+    return usable, dropped
 
 
 # --- training steps ---
@@ -664,11 +753,27 @@ def run(
     model, started = pipe.model, time.perf_counter()
     notify = progress or (lambda event: None)
     with FeatureStore(model, pipe.processor) as store:
-        examples = [*data.train, *data.val_lines, *data.val_pages]
+        examples = [*data.train, *data.val_lines, *data.val_pages, *(data.replay or [])]
         notify({"stage": "encode", "images": len(examples)})
         for example in examples:
             store.add(example)
         line_ids, page_ids = ([e.id for e in part] for part in (data.val_lines, data.val_pages))
+        train = list(data.train)
+        replay = None
+        if data.replay is not None:
+            # Before any training: the frozen model's own output becomes the target of each replay page.
+            outputs = generate_stored(pipe, store, [e.id for e in data.replay], lines=False, adapted=False)
+            usable, dropped = replay_targets(pipe.processor, data.replay, outputs)
+            for example in usable:
+                store.set_target(example.id, example.target)
+            train += usable
+            pairs = [(example.id.split("/", 2)[2], example.target) for example in usable]
+            replay = {
+                "pages": [p for p, _ in pairs],
+                "dropped": dropped,
+                "targets_sha256": targets_digest(pairs),
+            }
+            notify({"stage": "replay", "pages": len(usable), "dropped": len(dropped)})
 
         def line_cer(adapted: bool) -> float:
             results = generate_stored(pipe, store, line_ids, lines=True, adapted=adapted)
@@ -696,7 +801,7 @@ def run(
         pipe._peft = attach_lora(model, seed)
         trained = [parameter for parameter in model.parameters() if parameter.requires_grad]
         optimiser = torch.optim.AdamW(trained, lr=lr, weight_decay=0.0)
-        groups = {kind: [e.id for e in data.train if e.group == kind] for kind in ("lines", "pages")}
+        groups = {kind: [e.id for e in train if e.group == kind] for kind in ("lines", "pages")}
         sizes = {"lines": BATCH_LINES, "pages": BATCH_PAGES}
         first_parts = {"lines": PART_LINES, "pages": PART_PAGES}
         parts = dict(first_parts)  # halved when the memory runs out
@@ -745,6 +850,7 @@ def run(
         "data": {
             "train_lines": len(groups["lines"]),
             "train_pages": len(groups["pages"]),
+            "replay_pages": len(replay["pages"]) if replay else 0,
             "val_lines": len(line_ids),
             "val_rendered_pages": sum(page.group == "rendered" for page in data.pages),
             "val_real_pages": sum(page.group == "real" for page in data.pages),
@@ -754,5 +860,6 @@ def run(
         "retention": {"passed": passed, "checked": checked},
         "sample_digest": data.sample_digest,
         "page_digest": data.page_digest,
+        "replay": replay,
         "seconds": time.perf_counter() - started,
     }

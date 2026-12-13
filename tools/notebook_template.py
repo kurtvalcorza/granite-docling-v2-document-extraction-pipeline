@@ -199,7 +199,7 @@ if found_digest != PAGES_DIGEST:
 # Training and validation data go to `adapt`; the test data stays in its own names and is read only by the scoring cells.
 train_lines, val_lines, test_lines = lines['train'], lines['validation'], lines['test']
 train_pages = {'train': drawn['train'], 'validation': drawn['validation']}
-real_val_pages = {'validation': real['validation']}
+real_val_pages = {'validation': real['validation'], 'replay': real['replay']}  # replay: trained on, with the frozen output as target
 reload_page = drawn['validation'][0]  # Section 12 records the adapter's output on it
 test_pages = drawn['test'] + real['test']
 since = lap('data', since)
@@ -412,7 +412,9 @@ else:
         raise RuntimeError(f'The reload check failed (exit code {done.returncode}): the reloaded adapter did not give identical results, or none of its results differs from the frozen model, so it could not show that the adapter was applied. The printed lines above say which. Do not use outputs/adapter.')
     print(reload)"""
 
-SUMMARY_CODE = """gap = first_missing(('reload', 12))
+SUMMARY_CODE = """import hashlib
+
+gap = first_missing(('reload', 12))
 if gap:
     print(gap)
 else:
@@ -431,7 +433,14 @@ else:
         statements.append(f"Pages: the retention check FAILED on the test pages ({', '.join(failed)}). Page conversion got worse; do not use this adapter for pages.")
     statements.append(f"Reload in a new process: {'identical' if reload['exit_code'] == 0 else 'FAILED'}. Whole run: {MINUTES['total']} minutes.")
     print('\\n'.join(statements))
-    print(MINUTES)"""
+    print(MINUTES)
+    # results.json exactly as written, between two marker lines, and its SHA-256. To record a run,
+    # tools/extract_results.py cuts it out of the executed notebook and checks the digest.
+    written = (OUTPUT_DIR / 'results.json').read_bytes()
+    print('----- results.json begin -----')
+    print(written.decode('utf-8'), end='')
+    print('----- results.json end -----')
+    print(f'results.json sha256 {hashlib.sha256(written).hexdigest()}')"""
 
 TWO_B_CODE = """import gc
 import json
@@ -640,8 +649,9 @@ TEMPLATE = {
         "digest-verifies the pinned 500M model, converts and exports IBM's sample page, loads the pinned Belfort lines and the "
         "drawn and real pages, scores the frozen model on the 140 test lines and the 20 test pages, fine-tunes a LoRA adapter for "
         "up to 4 epochs, scores the adapted model on the same test data, checks page retention, exports the results and the "
-        "adapter, and reloads the adapter in a fresh process. The full-size validation run took 102.8 minutes on a T4 and the "
-        "notebook is calculated at about 100 minutes, so plan for close to two hours. The default path needs no repository clone, "
+        "adapter, and reloads the adapter in a fresh process. The full-size validation run took 102.8 minutes on a T4, the "
+        "recorded run of 2026-12-12 89.1 minutes, and with the 24 replay pages this notebook is calculated (not measured) at "
+        "about 99 minutes, so plan for close to two hours. The default path needs no repository clone, "
         "no DIMER worker or service, no credential or token, no upload dialog, no configuration edit and no runtime restart "
         "(NOTEBOOK_SPEC 3.1 §5). The optional 2B conversion (Section 13) and bring-your-own-data (Section 14) are each behind a "
         "form switch that is off by default."
@@ -658,8 +668,9 @@ TEMPLATE = {
         "Granite Docling V2 [1] is IBM's 500M-parameter vision-language model that reads a page image and writes **DocLang**, a "
         "markup with one tag per page element. This notebook first uses it as it is: it converts IBM's sample page and exports "
         "it to Markdown, HTML and JSON through `docling-core` [2]. Then it **adapts** it: a LoRA adapter [3] on all 28 decoder "
-        "layers is trained on 600 handwritten lines from the Belfort council minutes [4], with 48 drawn report pages mixed in "
-        "so that page conversion is kept. The adapter is checked twice: on 140 held-out handwritten lines (does it read "
+        "layers is trained on 600 handwritten lines from the Belfort council minutes [4], with 48 drawn report pages and 24 "
+        "real pages mixed in so that page conversion is kept. The real pages are trained on the frozen model's own output, "
+        "so tuning holds real-page conversion where the untuned model has it. The adapter is checked twice: on 140 held-out handwritten lines (does it read "
         "handwriting better?) and on 12 drawn and 8 real held-out pages (did page conversion survive?).\n\n"
         f"**What the numbers can show.** {ONE_SPLIT} {BELFORT} {CLEAN_PAGES} {F1_RULE} {RULE_REPLACED} "
         "The sibling repository `smoldocling-document-extraction-pipeline` tuned SmolDocling on the same 600 / 60 / 140 lines. "
@@ -741,9 +752,9 @@ TEMPLATE = {
     ],
     "prerequisites": [
         "- **Runtime:** Google Colab with a **T4 GPU** (Linux x86_64). Section 1 has `uv` provision a managed **CPython 3.12.12** and installs the hash-locked pins there, including the CUDA 13.0 build of torch 2.14.0, which the full-size validation run used on a T4. On the CPU the default path would take many hours; it is not supported. Memory: the full-size validation run peaked at 11.26 GB of GPU memory.",
-        "- **Time:** close to two hours. The full-size validation run took 102.8 minutes, and this notebook is calculated at about 100 minutes (spec limit 105). Recorded runs of this notebook are listed with their notebook blob in `docs/release-verification.md`; a run of another blob is history, not evidence for this one.",
+        "- **Time:** close to two hours. The full-size validation run took 102.8 minutes and the recorded run of 2026-12-12 89.1 minutes. With the 24 replay pages this notebook is calculated, not measured, at about 99 minutes (spec limit 105). Recorded runs of this notebook are listed with their notebook blob in `docs/release-verification.md`; a run of another blob is history, not evidence for this one.",
         "- **Knowledge:** basic Python; what an error rate is.",
-        f"- **Data:** 800 handwritten French lines from `Teklia/Belfort-line` (MIT) [4], drawn report pages made by the package from seed 42, 12 real pages from DocLayNet v1.2 (CDLA-Permissive-1.0) [5], and IBM's sample page from the model repository. Everything is pinned by revision and SHA-256. {ON_COLAB} {NO_CONFIDENTIAL} Uploaded files stay in the notebook runtime; this pipeline sends them to no external service.",
+        f"- **Data:** 800 handwritten French lines from `Teklia/Belfort-line` (MIT) [4], drawn report pages made by the package from seed 42, 36 real pages from DocLayNet v1.2 (CDLA-Permissive-1.0) [5], and IBM's sample page from the model repository. Everything is pinned by revision and SHA-256. {ON_COLAB} {NO_CONFIDENTIAL} Uploaded files stay in the notebook runtime; this pipeline sends them to no external service.",
     ],
     "cells": [
         {
@@ -772,7 +783,9 @@ TEMPLATE = {
                 "- **Rendered pages:** 72 report pages drawn from seed 42 with the pinned DejaVu font: 48 train, 12 validation, 12 "
                 "test. No text, table content or layout template is shared between the splits. The cell stops if the pages do not "
                 "have the committed digest, because then they were drawn differently.\n"
-                "- **Real pages:** 4 validation and 8 test pages from DocLayNet v1.2, never trained on, with their PDF text.\n\n"
+                "- **Real pages:** 4 validation and 8 test pages from DocLayNet v1.2, never trained on, with their PDF text, and 24 "
+                "replay pages from other documents of the same files. Tuning trains on the replay pages with the frozen model's own "
+                "output as the target; no replay page shares a document with a validation or test page.\n\n"
                 "The cell keeps the test data in its own names (`test_lines`, `test_pages`). `adapt` receives only the training and "
                 "validation parts, and only the scoring cells of Sections 7, 9 and 10 read the test data.\n\n"
                 "**Predict before running:** how many lines and pages does each split hold?"
@@ -781,7 +794,8 @@ TEMPLATE = {
         },
         {
             "md": (
-                "**What to notice (Section 5):** lines 600 / 60 / 140, drawn pages 48 / 12 / 12, real pages 4 / 8, and "
+                "**What to notice (Section 5):** lines 600 / 60 / 140, drawn pages 48 / 12 / 12, real pages 4 / 8 / 24 (validation, "
+                "test, replay), and "
                 "`pages_digest_matches: True`.\n\n"
                 "## 6. The retention rules · [Evaluation practice]\n\n"
                 "Tuning on handwriting can damage page conversion: smoldocling's adapted model lost both tables of its test page. So "
@@ -820,13 +834,16 @@ TEMPLATE = {
                 "nearly every character is a substitution.</details>\n\n"
                 "## 8. Fine-tune · [Concept]\n\n"
                 "`adapt` trains a rank-16 LoRA adapter (alpha 32, no dropout) on the attention and MLP projections of all 28 decoder "
-                "layers, 7,110,656 parameters; everything else stays frozen. Each epoch holds all 600 lines (batches of 8) and all "
-                "48 drawn pages (batches of 2) in a seeded order, at a learning rate of 1e-4, in float32. The vision encoder runs "
+                "layers, 7,110,656 parameters; everything else stays frozen. Before training, the frozen model converts the 24 replay "
+                "pages as `convert` would (greedy, 4096 tokens); each output becomes that page's target. An output that was cut off, "
+                "does not parse, has no text or is longer than a training target may be drops its page with one printed line, and "
+                "fewer than 16 usable pages stop the run. Each epoch then holds all 600 lines (batches of 8) and all 48 drawn and "
+                "usable replay pages (batches of 2) in a seeded order, at a learning rate of 1e-4, in float32. The vision encoder runs "
                 "once per image and its output is reused every epoch. After every epoch the 60 validation lines are scored.\n\n"
                 "The epoch is chosen on validation data only: epochs are tried from the lowest validation CER up, and the first that "
                 "passes the four retention rules on the 12 drawn and 4 real validation pages is kept. The untuned model (epoch 0) can "
                 "never be chosen, so an adapter that does nothing cannot pass. If no epoch passes, the lowest CER is kept and the "
-                "run is marked as failing retention. Progress is printed after every stage; this cell takes about an hour on a T4.\n\n"
+                "run is marked as failing retention. Progress is printed after every stage; this cell is calculated at about 78 minutes on a T4.\n\n"
                 "**Predict before running:** will the validation CER fall every epoch, or rise again after a while?"
             ),
             "code": _c(ADAPT_CODE),
@@ -904,7 +921,10 @@ TEMPLATE = {
                 "**What to notice:** `exit_code: 0` and the compared counts. In the full-size validation run 9 of 9 results were "
                 "identical.\n\n"
                 "The last cell of the default path prints the result in plain words: the CER gain or `NO CER GAIN`, retention "
-                "`PASSED` or `FAILED`, the reload, and the minutes."
+                "`PASSED` or `FAILED`, the reload, and the minutes. Then it prints `results.json` exactly as written, between the "
+                "lines `----- results.json begin -----` and `----- results.json end -----`, and its SHA-256. "
+                "`tools/extract_results.py` in the repository cuts it out of the executed notebook and checks the digest, so a run "
+                "can be recorded from the notebook alone."
             ),
             "code": _c(SUMMARY_CODE),
         },

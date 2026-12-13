@@ -7,7 +7,8 @@ with their PDF text, and IBM's sample page.
 - `"real"`: a page of a public document (DocLayNet v1.2). `doclang` and `layout` are `None`, because no
   DocLang exists for it. `reference_text` is the PDF's own text layer as the dataset gives it: the text of
   every cell of `pdf_cells`, in dataset order, joined by single spaces. It has words but no layout, and the
-  retention check scores the outputs against it. Such a page is never trained on.
+  retention check scores the outputs against it. A validation or test page is never trained on. The pages of
+  the split `"replay"` are trained on, with the frozen model's own output as the target (see `adaptation`).
 - `"demo"`: IBM's sample page, for showing a conversion. It is never scored, and `doclang` is `None`.
 
 `reference_text` is `None` on rendered and demo pages.
@@ -90,6 +91,7 @@ REAL_PAGE_SHARDS = {  # test shard: (bytes, rows)
     3: (458_137_785, 833),
     4: (266_503_202, 833),
 }
+REPLAY_PAGES = 24  # real pages of the split "replay"
 # Printed by tools/pick_real_pages.py and looked at one by one; see docs/DATA.md. `row` counts from 0 in the
 # shard's first row group, `page` is the dataset's `page_no`, `sha256` is that of the image file in the
 # dataset, and `text_sha256` that of the page's PDF text in UTF-8 (see `pdf_text`), added on 2026-12-12.
@@ -213,6 +215,246 @@ REAL_PAGE_PINS: tuple[dict[str, Any], ...] = (
         "category": "laws_and_regulations",
         "sha256": "b2790b4eee765beae3a81446d7cd09a7678185e1250a9a466cdcc5f5b69dce59",
         "text_sha256": "37af4a2b8e95027129238b3c40ba94aa729d42e6ba78605127da1d250b5059a2",
+    },  # The replay pages, added on 2026-12-13: trained on, with the frozen model's output as the target.
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 0,
+        "document": "NASDAQ_FFIN_2002.pdf",
+        "page": 9,
+        "category": "financial_reports",
+        "sha256": "ddce1967f1c93d53a14d0a50b53d64360e0147c4505825048652a65fbef58146",
+        "text_sha256": "b7266db038ade219431ac70d6c66eefcf2f759b36a74f4293b47cab9e5439477",
+    },
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 3,
+        "document": "NASDAQ_EEFT_2000.pdf",
+        "page": 12,
+        "category": "financial_reports",
+        "sha256": "3127138270085c85ec658b008ce54fb96b439cd706e15abf5cc26574fdfa77f0",
+        "text_sha256": "e0f63c0860e82f0ccb292c7a4b428bd8ec686c64e797f0fc909a23cfec1b35a5",
+    },
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 8,
+        "document": "NYSE_HRL_2004.pdf",
+        "page": 43,
+        "category": "financial_reports",
+        "sha256": "663f81db03a15aa34f080100449ded0afe1d75490fe1c946599e2b59c3288aca",
+        "text_sha256": "5655727ec0961195e01ebe8945aab8f0b0ce3ecc7a293b07b6b2054017fc809e",
+    },
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 10,
+        "document": "ASX_STO_2004.pdf",
+        "page": 75,
+        "category": "financial_reports",
+        "sha256": "1973c18df34daa3bb72132acbefc2755e6846783182207bdd3ff971ad114610d",
+        "text_sha256": "5d7bc4bd4f1b1cd48acbeb2bbaaa07100a2fa5d56d23f2fe79ec94a6b1636fe8",
+    },
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 13,
+        "document": "NYSE_MGM_2004.pdf",
+        "page": 49,
+        "category": "financial_reports",
+        "sha256": "da1dd4e41a4c69b4dc86618638301b4a104b797db650193cb829996b663fdc36",
+        "text_sha256": "85189dd10682828c66be9119e21ad0d3c9f86617c646fb79f125a60ab49b3c11",
+    },
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 18,
+        "document": "NYSE_HIG_2001.pdf",
+        "page": 10,
+        "category": "financial_reports",
+        "sha256": "8e07d54381892f80607bfab4d3b44480724173f4cd88d6ec9a2c017dd2746743",
+        "text_sha256": "f8b9119dd6f5d441bdafb14f33e412870bb7b0a532171e1f4952fc955e75fc99",
+    },
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 21,
+        "document": "NASDAQ_SHEN_2003.pdf",
+        "page": 27,
+        "category": "financial_reports",
+        "sha256": "f772a66e784303d97b6ebfd1e290f68315fce03186232f0f506d8f75d6c8d7e6",
+        "text_sha256": "cba16f22c611fdb3c77878c466762352102eeef09af771c6ef01de613b5b7024",
+    },
+    {
+        "split": "replay",
+        "shard": 0,
+        "row": 35,
+        "document": "NYSE_RSG_2004.pdf",
+        "page": 1,
+        "category": "financial_reports",
+        "sha256": "42d5ba153458ae65cc2cdd689d8b3feed3e7d1ab9bbdd0414326d7eef81a6625",
+        "text_sha256": "a7f1a9834786a1aff60395faa8efda862d407a65d9a7b77736c1c76f96e4dbb8",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 14,
+        "document": "EN-Procurement Document 3 - General Administrative And Submission Clauses (GASC).pdf",
+        "page": 6,
+        "category": "government_tenders",
+        "sha256": "ee16a998afeb52c141ae14df59ca96d226ea70634824e561020749c790d7be21",
+        "text_sha256": "7872f2b6fcdfd5f5543ddffb56f589982e66c934d7eefb0213c5ff62d515e4ea",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 17,
+        "document": "EN-Technical Annex A_DPR_12924-Lot 1, Tasks and DL table.pdf",
+        "page": 8,
+        "category": "government_tenders",
+        "sha256": "b96204bff92ee34bb41ca6c5d5183f76234de8d46b769f3666d8b07900c875f4",
+        "text_sha256": "e905dcc79b681ab256ff36a3590c80c8a0b38595aa22c875a15a6a725cccc0b4",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 18,
+        "document": "EN-Draft FWC for services 0142.pdf",
+        "page": 29,
+        "category": "government_tenders",
+        "sha256": "dcc01390181519d6c42e9eb3207ec61713e59b24c18aae30409016ad996b3ede",
+        "text_sha256": "90ec00a0a6dc0a968bbfd9778a9ceb85f630bf9c87400b8964bd491cd84361ca",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 23,
+        "document": "EN-Draft contract.pdf",
+        "page": 2,
+        "category": "government_tenders",
+        "sha256": "a67507a3154776fb1587fb6915bab3d622f6e32233a81a608792f63de9bb5217",
+        "text_sha256": "266162d28ad4a48cbc8f766b45064bdd3f5e579c9884175dbfa41176c8e20ab9",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 30,
+        "document": "FR-Projet de contrat-cadre 18-05-21.pdf",
+        "page": 61,
+        "category": "government_tenders",
+        "sha256": "4848374254a7062426fa2e23cb5fbca42915dbbc2a8ca807033c9f4ba07488de",
+        "text_sha256": "c06b0285e26e204fae76f2e8bb620280fe9807c5d7a5d3963f6f872b80f2e7d7",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 32,
+        "document": "EN-01. Invitation to Tender e-submission_F-COD-20-T03.pdf",
+        "page": 1,
+        "category": "government_tenders",
+        "sha256": "1041efcea880f9ae437f736c7e3c295085a5864239567faabcbdcfba2ee17305",
+        "text_sha256": "49d956ff088fb2b30715dad0649b3e0faeca9b535b97d6e50ec31faffed40c37",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 45,
+        "document": "EN-Annex 2.1 - Overview of components.pdf",
+        "page": 5,
+        "category": "government_tenders",
+        "sha256": "2a48f93cbf472ac238a4bda8761b48c0fc82bb397524e9a2875c47d15d187b2a",
+        "text_sha256": "ae77696c476535595697b2d9c36c81e4b2d50dae8c5782f679bd7faad25e391a",
+    },
+    {
+        "split": "replay",
+        "shard": 3,
+        "row": 53,
+        "document": "EN-AA-000799-002-C-07_TAGUA EN.pdf",
+        "page": 0,
+        "category": "government_tenders",
+        "sha256": "a8899de7458c4d4f3f8d70b4dc1cbdf91adff807489b111f0376ffb7b1ef8ddd",
+        "text_sha256": "8df20e5b3f84c3acc1aab33afdfa3581c77c729b12c7fe8f853e3ca3b49790d2",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 0,
+        "document": "FinaRisikoV.pdf",
+        "page": 5,
+        "category": "laws_and_regulations",
+        "sha256": "a6add614ed331a88a9827cda03b6dead4b11b856f3db590c7c7e3a2909541d17",
+        "text_sha256": "33a0347cd1d22cdaa2b6cafeaf72bdc5718da0e810a7473fa74207214e07a253",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 2,
+        "document": "FStrKrV.pdf",
+        "page": 0,
+        "category": "laws_and_regulations",
+        "sha256": "91a6baf7b32cb13c648d018e4446094b2a1f071eac0ad06a9534c9ed251f90ca",
+        "text_sha256": "829975701d239b2fca612881cb558534d9bbb703d25d9730e87f32c2091af487",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 6,
+        "document": "FeuAO.pdf",
+        "page": 5,
+        "category": "laws_and_regulations",
+        "sha256": "1f20dc294a26866d866bf6cedd255c3251e32b3a158232db88c531b9089d0b74",
+        "text_sha256": "e71045c7d88f69bacc9a2f38adff393b8370916bd497cef920b4257cb8e45ede",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 13,
+        "document": "FANG.pdf",
+        "page": 7,
+        "category": "laws_and_regulations",
+        "sha256": "4b4a1e74dc0aa36043a9a728d81f719354f7d898fc8374fd5806c5f276fb3173",
+        "text_sha256": "9acc1dd020a2ea2ce0d5eab1cf3150a9284a9b4329a0413d5668dc48d4949ca5",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 17,
+        "document": "FinStabDEV.pdf",
+        "page": 0,
+        "category": "laws_and_regulations",
+        "sha256": "9e56d845b2f7dd6372099621091b7e960ffa32ec03366b1bf1fe4f9c9f7531ec",
+        "text_sha256": "5b1b4040f28e601a94dee0fe90a9e117975292e6907a06a2aa350d716b19db9c",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 27,
+        "document": "FStrBAG.pdf",
+        "page": 0,
+        "category": "laws_and_regulations",
+        "sha256": "9b91aad179ea141fa7d91f30b71a96a478a5c5a6db4013571e327d0d201fbb7b",
+        "text_sha256": "fe02d527142f7a5eff45425ff520af81c3aa8fd1999e6f8cdcdc7235b168d1b1",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 42,
+        "document": "s24Bc003781002en13.0_r01C168.pdf",
+        "page": 3,
+        "category": "laws_and_regulations",
+        "sha256": "a18b1e5508743d48986ed50a5ae7541462f905e7b932f603a8fb3bb6258dea17",
+        "text_sha256": "8d66d7748b225db74c218a7e6273aedd081fe1d532ffa3c463cd1e5e12813e11",
+    },
+    {
+        "split": "replay",
+        "shard": 4,
+        "row": 94,
+        "document": "IBM-i-s5445349.pdf",
+        "page": 257,
+        "category": "manuals",
+        "sha256": "8ef5e18c8d56aac1fb106bc06b4818cab7ecb8a5151596f7a02a2af9b9e924f3",
+        "text_sha256": "c384ad50d0b1f43c075fcc9f3c933c14bc7bd6e8faca2a5a0f1fdacc9d26b0c2",
     },
 )
 
@@ -1133,7 +1375,8 @@ def pdf_text(cells: Sequence[Sequence[Mapping[str, Any]]]) -> str:
 
 
 def fetch_real_pages(cache_dir: str | Path | None = None, *, opener: Any = None) -> dict[str, list[Page]]:
-    """The 4 validation and 8 test pages of `REAL_PAGE_PINS`, without DocLang and with their PDF text.
+    """The 4 validation, 8 test and 24 replay pages of `REAL_PAGE_PINS`, without DocLang and with their PDF
+    text. `adapt` trains on the replay pages, with the frozen model's own output as the target.
 
     They are read from the cache, an image file and a text file each, or from the Hub. A shard is opened only
     when a file of it is missing; then the images and the PDF cells of its first row group are read (35 to
@@ -1146,7 +1389,7 @@ def fetch_real_pages(cache_dir: str | Path | None = None, *, opener: Any = None)
     def row_of(pin: Mapping[str, Any]) -> Any:
         shard = pin["shard"]
         if shard not in rows:
-            rows.clear()  # the pins are in order of shard, so one shard in memory is enough
+            rows.clear()  # the pins are taken in order of shard, so one shard in memory is enough
             rows[shard] = _open_shard(shard, opener).read_row_group(0, columns=["image", "pdf_cells"])
         return rows[shard]
 
@@ -1156,8 +1399,8 @@ def fetch_real_pages(cache_dir: str | Path | None = None, *, opener: Any = None)
     def text(pin: Mapping[str, Any]) -> bytes:
         return pdf_text(row_of(pin).column("pdf_cells")[pin["row"]].as_py()).encode("utf-8")
 
-    pages: dict[str, list[Page]] = {"validation": [], "test": []}
-    for pin in REAL_PAGE_PINS:
+    pages: dict[str, list[Page]] = {"validation": [], "test": [], "replay": []}
+    for pin in sorted(REAL_PAGE_PINS, key=lambda pin: pin["shard"]):  # stable: the pin order within a shard
         place = f"test shard {pin['shard']}, row {pin['row']}"
         page_id = f"doclaynet-test{pin['shard']}-row{pin['row']}"
         data = _pinned_file(cache / f"{page_id}.png", pin["sha256"], functools.partial(image, pin))

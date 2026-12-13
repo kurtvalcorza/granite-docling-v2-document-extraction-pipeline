@@ -66,11 +66,12 @@ def train(pipe):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(pipeline, "LINE_TOKENS", 8)
         patch.setattr(pipeline, "PAGE_TOKENS", 10)
+        patch.setattr(adaptation, "MIN_REPLAY_PAGES", 0)  # 10 tokens cut every frozen output off
         return pipe.adapt(
             [line(i) for i in range(8)],
             [line(8), line(9)],
             pages={"train": [page("p-train")], "validation": [page("p-val")]},
-            real_pages={"validation": [page("r-val", "real")]},
+            real_pages={"validation": [page("r-val", "real")], "replay": [page("r-replay", "real")]},
             epochs=2,
             lr=0.02,
         )
@@ -465,6 +466,11 @@ DAMAGE = {
     "no data": (put("training", "data", value={}), "data"),
     "negative seconds": (put("training", "seconds", value=-1), "seconds"),
     "page digest": (put("training", "page_digest", value="x"), "page_digest"),
+    "replay type": (put("training", "replay", value=[]), "replay"),
+    "replay missing": (put("training", "replay", value=...), "replay"),
+    "replay key": (put("training", "replay", "dropped", value=...), "replay"),
+    "replay ids": (put("training", "replay", "pages", value=[1]), "replay"),
+    "replay digest": (put("training", "replay", "targets_sha256", value="x"), "replay"),
     "seconds": (put("training", "seconds", value="1"), "seconds"),
     "sample digest": (put("sampleDigest", value=1), "sampleDigest"),
     "results type": (put("results", value=None), "results"),

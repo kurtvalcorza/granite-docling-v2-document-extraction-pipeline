@@ -171,6 +171,12 @@ def test_test_split_is_read_only_by_the_scoring_cells(nb):
     assert "test_" not in reload_cell
 
 
+def test_training_replays_the_real_pages(nb):
+    """The replay pages go to `adapt` with the validation pages; the test pages do not."""
+    data_cell = cell_with(nb, "lines = fetch_sample_dataset()")
+    assert "real_val_pages = {'validation': real['validation'], 'replay': real['replay']}" in data_cell
+
+
 def test_scoring_uses_pairs_and_saves_no_line_text(nb):
     source = learner_code(nb)
     assert "convert_batch([page.image for page in pages], batch_size=2, use_adapter=adapted)" in source
