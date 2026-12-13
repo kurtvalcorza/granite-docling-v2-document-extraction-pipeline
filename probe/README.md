@@ -133,7 +133,8 @@ difference does not change the exit code.
 (default 1e-4), to see on **validation data only** whether more epochs keep lowering the validation CER while
 the retention check on the validation pages holds. It reuses `phase3.py` for the recorder, the progress callback
 and the time limit (`--max-minutes`, default 230). It does not save the adapter or run the reload check. The
-design is `.superpowers/sdd/2026-12-13-followups/longer-tuning-design.md`.
+rule it was run against and its result, an 8-epoch run on 2026-12-13 that kept epoch 4, are in
+`docs/longer-tuning.md`; the raw files are in `longer-run/`.
 
 | File | Purpose |
 |---|---|

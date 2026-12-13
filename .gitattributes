@@ -12,3 +12,6 @@ docs/execution-evidence/** -text
 
 # Raw results of the full-size T4 run, kept byte-for-byte; their digests are in docs/phase3-result.md.
 probe/phase3-run/** -text
+
+# Raw results of the longer-tuning probe, kept byte-for-byte; their digests are in docs/longer-tuning.md.
+probe/longer-run/** -text
