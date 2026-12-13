@@ -5,10 +5,11 @@ with a bounded LoRA fine-tune, then checks that page conversion still works.
 
 ## Release status
 
-**scaffold**. The package converts pages, transcribes lines, fine-tunes, checks retention, exports and reloads a
-verified adapter. The full-size development run on a Colab T4 passed on validation data (`docs/phase3-result.md`). The
-tutorial notebook is built and checked offline, but it has no recorded hosted run, so no test result exists yet. See
-`STATUS.md` and `docs/release-verification.md`.
+**candidate**. The package converts pages, transcribes lines, fine-tunes, checks retention, exports and reloads a
+verified adapter. The tutorial notebook has recorded runs on a Colab T4 (2026-12-13): the default path passed the
+retention check on the test pages and lowered the handwriting CER, and its `results.json` backs the model card's Test
+results. The real test pages had been scored once before the replay training was added, so that pass is a second
+scoring. See `STATUS.md` and `docs/release-verification.md`.
 
 ## Model
 
@@ -26,10 +27,9 @@ the stored ones and that the prompt tokens follow the model card's recipe.
 
 ## Tutorial notebook
 
-`tutorials/granite_docling_v2_document_extraction_colab.ipynb` runs on a free Colab T4. The previous notebook took
-about 91 minutes, installation included (2026-12-12). With the 24 replay pages this one is calculated, not
-measured, at about 99.6 to 102.5 minutes by its own timer and about 101 to 104 with installation; plan for close to two
-hours. It converts a public page, scores the frozen model on 140 handwritten test lines, fine-tunes on the lines with drawn pages and real replay
+`tutorials/granite_docling_v2_document_extraction_colab.ipynb` runs on a free Colab T4. The recorded run of this
+notebook on 2026-12-13 took 91.0 minutes by its own timer and about 93 in all, installation included; plan for close
+to two hours. It converts a public page, scores the frozen model on 140 handwritten test lines, fine-tunes on the lines with drawn pages and real replay
 pages mixed in (a replay page's target is the frozen model's own output), scores again, checks retention on drawn and
 real pages, and exports and reloads the adapter. Its last cell prints `results.json` between two marker lines with its
 SHA-256; `python tools/extract_results.py <executed.ipynb> <results.json>` cuts it out and checks the digest.

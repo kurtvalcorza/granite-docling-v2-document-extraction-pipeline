@@ -12,12 +12,12 @@ date_published: 2026-12-12
 
 # Granite Docling V2 500M with a LoRA adapter for handwritten lines
 
-**No test result has been recorded for this adapter yet.** The tutorial notebook had recorded hosted runs on a Colab
-T4 on 2026-12-12 (`docs/release-verification.md`), but the runner did not keep their `results.json`, so no test number
-here is checked against one, and this card quotes none. **Do not use this adapter for page conversion:** in both runs
-that tuned it, the notebook reported that tuning made page conversion worse on the real test pages. The handwriting
-lines got better in the same runs. Once a run's `results.json` is recorded, this lead is where the notebook's
-statements of a missing gain or a retention check that did not hold go, when the run records them.
+The test results below come from one recorded run of the tutorial notebook on a Colab T4 on 2026-12-13
+(`docs/release-verification.md`), and `tools/validate_release_assets.py` checks each of them against that run's
+`results.json`. In that run tuning lowered the character error rate on the 140 handwritten test lines, and the
+retention check held on the drawn and the real test pages. The real test pages had been scored once before, in the
+2026-12-12 run whose retention check failed, and the replay training was added after that result (see Decision
+thresholds), so the page result is a second scoring of the same pages, not a first look. It is one run with one seed.
 
 ## Model details
 
@@ -130,14 +130,25 @@ the same across attempts, so this card will state how many times they have been 
 
 ## Test results
 
-No test result has been recorded yet.
+Source: `docs/execution-evidence/2026-12-13-default/results.json`
 
-When the notebook has a recorded hosted run, its `results.json` is kept under `docs/execution-evidence/`, this section
-names it on a `Source:` line, and `tools/validate_release_assets.py` checks every row below against it. Results
-are stated only in this table.
+The default path of the tutorial notebook, run on a fresh Colab GPU session through the Colab CLI (the runtime is in `docs/release-verification.md`). The test lines and the
+real test pages are the same ones the earlier run scored (see Decision thresholds). `tools/validate_release_assets.py`
+checks every row below against the named file; results are stated only in this table.
 
 | Result | `results.json` key | Value |
 |---|---|---|
+| Handwritten test lines | `lines.test_lines` | 140 |
+| CER, frozen model | `lines.frozen.cer` | 0.7739 |
+| CER, adapted | `lines.adapted.cer` | 0.6915 |
+| CER gain | `lines.cer_gain` | 0.0823 |
+| CER per line, frozen model | `lines.frozen.cer_macro` | 1.0712 |
+| CER per line, adapted | `lines.adapted.cer_macro` | 0.7293 |
+| Retention check on the test pages held | `pages.passed` | true |
+| Epoch kept | `adapt.selected_epoch` | 4 |
+| Training pages (drawn and replay) | `adapt.data.train_pages` | 71 |
+| Replay pages trained on | `adapt.data.replay_pages` | 23 |
+| Run time by the notebook's timer, minutes | `minutes.total` | 90.9700 |
 
 #### Ethical considerations and biases
 
@@ -178,6 +189,6 @@ run took 102.8 minutes and peaked at 11.26 GB of GPU memory.
 
 ## How to get started
 
-Open `tutorials/granite_docling_v2_document_extraction_colab.ipynb` in Colab on a T4 GPU and run all cells. Its run time is
-calculated, not measured, at about 101 to 104 minutes with installation (99.6 to 102.5 by the notebook's timer); the 2026-12-12 notebook, without the replay pages,
-measured about 91. Plan for close to two hours. See `README.md` for local development.
+Open `tutorials/granite_docling_v2_document_extraction_colab.ipynb` in Colab on a T4 GPU and run all cells. The recorded
+2026-12-13 run took 91.0 minutes by the notebook's timer and about 93 in all, installation included (the estimate
+before it was 101 to 104). Plan for close to two hours, since Colab T4 sessions vary. See `README.md` for local development.

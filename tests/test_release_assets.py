@@ -327,7 +327,8 @@ def test_the_reviewers_p1_card_is_refused(tmp_path):
 
 def test_the_repository_card_lead_is_found():
     lead = validator.card_lead((ROOT / "MODEL_CARD.md").read_text(encoding="utf-8"))
-    assert lead is not None and "No test result has been recorded for this adapter yet." in lead
+    expected = "The test results below come from one recorded run of the tutorial notebook"
+    assert lead is not None and expected in lead
 
 
 STATUS_FILES = ("README.md", "STATUS.md", "tutorials/README.md", "docs/release-verification.md")
@@ -337,8 +338,10 @@ def lifecycle_root(tmp_path: Path, monkeypatch, token: str, card_text: str, resu
     """A copy of the status files at `token`, with the given card and recorded results."""
     for name in STATUS_FILES:
         text = (ROOT / name).read_text(encoding="utf-8")
-        if token != "scaffold":
-            text = text.replace("**scaffold**", f"**{token}**").replace("| `scaffold` |", f"| `{token}` |")
+        for other in validator.STATUS_TOKENS:  # the committed files may hold any status
+            if other != token:
+                text = text.replace(f"**{other}**", f"**{token}**")
+                text = text.replace(f"| `{other}` |", f"| `{token}` |")
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text, encoding="utf-8")
     (tmp_path / "MODEL_CARD.md").write_text(card_text, encoding="utf-8")
