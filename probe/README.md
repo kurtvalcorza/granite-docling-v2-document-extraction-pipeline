@@ -126,3 +126,23 @@ In `phase3.json`, `stages` has the seconds and memory peaks of every stage, `ada
 under `estimate`, which are left out when a stage they need failed. The summary at the end of the log shows every
 check that should agree with `adapt` or with the committed page digest, and marks a difference with DIFFERS; a
 difference does not change the exit code.
+
+## Longer tuning
+
+`longer.py` trains like the tutorial, with the 24 replay pages, but takes `--epochs` (default 8) and `--lr`
+(default 1e-4), to see on **validation data only** whether more epochs keep lowering the validation CER while
+the retention check on the validation pages holds. It reuses `phase3.py` for the recorder, the progress callback
+and the time limit (`--max-minutes`, default 230). It does not save the adapter or run the reload check. The
+design is `.superpowers/sdd/2026-12-13-followups/longer-tuning-design.md`.
+
+| File | Purpose |
+|---|---|
+| `longer.py` | The run. `--device cpu` is for the smoke test in `tests/test_longer.py` |
+| `build_longer_notebook.py` | Builds the wheel and writes `longer.ipynb`, which carries it, `longer.py` and `phase3.py`. `--check` compares |
+| `longer.ipynb` | Stops itself after 240 minutes. Needs a T4 |
+
+`longer.json` has the validation CER of every epoch (`adapt.history`), the kept epoch and the retention report of
+each epoch checked, the seconds and memory peaks of every stage, `minutes`, `peak_gpu`, the settings, and the
+version and `module_sha256` of the package that ran. Every finished epoch is printed as one JSON line beginning
+`{"longer_epoch":`. The last cell prints `longer.json` between the tutorial's `results.json` marker lines with its
+SHA-256, so `python tools/extract_results.py <executed.ipynb> longer.json` cuts it out of an executed notebook.
