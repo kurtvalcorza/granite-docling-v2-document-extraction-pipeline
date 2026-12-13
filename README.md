@@ -28,8 +28,8 @@ the stored ones and that the prompt tokens follow the model card's recipe.
 ## Tutorial notebook
 
 `tutorials/granite_docling_v2_document_extraction_colab.ipynb` runs on a free Colab T4. The recorded run of this
-notebook on 2026-12-13 took 91.0 minutes by its own timer and about 93 in all, installation included; plan for close
-to two hours. It converts a public page, scores the frozen model on 140 handwritten test lines, fine-tunes on the lines with drawn pages and real replay
+notebook on 2026-12-13 took 101.7 minutes by its own timer and about 103 in all, installation included (an earlier
+run that day took 91.0 by the timer); plan for close to two hours. It converts a public page, scores the frozen model on 140 handwritten test lines, fine-tunes on the lines with drawn pages and real replay
 pages mixed in (a replay page's target is the frozen model's own output), scores again, checks retention on drawn and
 real pages, and exports and reloads the adapter. Its last cell prints `results.json` between two marker lines with its
 SHA-256; `python tools/extract_results.py <executed.ipynb> <results.json>` cuts it out and checks the digest.

@@ -15,12 +15,15 @@ Current status: **candidate**.
   export and reload in a new process, the tutorial notebook, its hash-locked runtime, the model card and the release
   checks.
 - **Ran:** the three runs `candidate` needs, on a Colab T4 on 2026-12-13, against the committed notebook blobs
-  (`docs/release-verification.md`). The default path passed the retention check on the test pages and lowered the
+  (`docs/release-verification.md`). They were recorded twice that day: once for the replay training, and again after
+  the follow-up fixes changed the package; the second recording is the evidence, and its results equal the first's. The default path passed the retention check on the test pages and lowered the
   handwriting CER; the refused input printed one line and no traceback; the 2B page converted. The default run's
   `results.json` is recorded, and the model card's Test results table is checked against it.
 - **Caveat:** the real test pages and the 140 test lines were scored before, in the 2026-12-12 run whose retention
   check failed, and replay training was designed after that result. The pass is a second scoring of the same pages
   by a changed method, from one run with one seed (`MODEL_CARD.md`, Decision thresholds).
+- **Tuning length:** an 8-epoch run on validation data kept epoch 4, so the tutorial stays at 4 epochs
+  (`docs/longer-tuning.md`).
 - **History:** the 2026-12-12 runs, without replay pages, failed `real_text` (mean word-F1 drop 0.0216 against 0.02;
   one page 0.0535 against 0.05). They are kept in `docs/release-verification.md`.
 

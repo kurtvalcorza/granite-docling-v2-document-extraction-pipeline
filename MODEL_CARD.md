@@ -130,7 +130,7 @@ the same across attempts, so this card will state how many times they have been 
 
 ## Test results
 
-Source: `docs/execution-evidence/2026-12-13-default/results.json`
+Source: `docs/execution-evidence/2026-12-13-r2-default/results.json`
 
 The default path of the tutorial notebook, run on a fresh Colab GPU session through the Colab CLI (the runtime is in `docs/release-verification.md`). The test lines and the
 real test pages are the same ones the earlier run scored (see Decision thresholds). `tools/validate_release_assets.py`
@@ -148,7 +148,7 @@ checks every row below against the named file; results are stated only in this t
 | Epoch kept | `adapt.selected_epoch` | 4 |
 | Training pages (drawn and replay) | `adapt.data.train_pages` | 71 |
 | Replay pages trained on | `adapt.data.replay_pages` | 23 |
-| Run time by the notebook's timer, minutes | `minutes.total` | 90.9700 |
+| Run time by the notebook's timer, minutes | `minutes.total` | 101.6500 |
 
 #### Ethical considerations and biases
 
@@ -190,5 +190,5 @@ run took 102.8 minutes and peaked at 11.26 GB of GPU memory.
 ## How to get started
 
 Open `tutorials/granite_docling_v2_document_extraction_colab.ipynb` in Colab on a T4 GPU and run all cells. The recorded
-2026-12-13 run took 91.0 minutes by the notebook's timer and about 93 in all, installation included (the estimate
-before it was 101 to 104). Plan for close to two hours, since Colab T4 sessions vary. See `README.md` for local development.
+2026-12-13 run took 101.7 minutes by the notebook's timer and about 103 in all, installation included. An earlier run
+of the same tuning that day took 91.0 by the timer, so Colab T4 sessions vary by a tenth or more. Plan for close to two hours. See `README.md` for local development.
