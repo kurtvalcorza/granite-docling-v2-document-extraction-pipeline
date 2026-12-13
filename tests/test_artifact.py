@@ -524,6 +524,65 @@ def test_a_manifest_from_before_replay_pages_is_read_as_without_them(damaged, ba
     assert pipe.adapter["replay"] is None
 
 
+def replay_counts(pages, replay_pages, train_pages):
+    """The used replay pages and the two counts of the training data, set together."""
+
+    def change(values):
+        training = values["training"]
+        training["replay"]["pages"] = pages
+        training["data"].update(replay_pages=replay_pages, train_pages=train_pages)
+
+    return lambda folder: edit(folder, change)
+
+
+def test_a_replay_record_that_agrees_with_its_counts_is_accepted(saved, damaged, base):
+    training = manifest(saved)["training"]
+    assert training["replay"] is not None
+    assert (
+        len(training["replay"]["pages"])
+        == training["data"]["replay_pages"]
+        <= training["data"]["train_pages"]
+    )
+    verify_artifact(saved, base_sha256=weight_digest(base), weights_dir=base)
+    folder = replay_counts(["r-a", "r-b"], 2, 3)(damaged)
+    checked = verify_artifact(folder, base_sha256=weight_digest(base), weights_dir=base)
+    assert checked["training"]["replay"]["pages"] == ["r-a", "r-b"]
+
+
+REPLAY_COUNTS = {
+    "count mismatch": (replay_counts(["r-a", "r-b"], 1, 3), "lists 2 replay pages, but replay_pages is 1"),
+    "count missing": (put("training", "data", "replay_pages", value=...), "replay_pages is None"),
+    "more than trained": (
+        replay_counts(["r-a", "r-b"], 2, 1),
+        "2 replay pages, more than the 1 training pages",
+    ),
+}
+
+
+@pytest.mark.parametrize("damage, message", REPLAY_COUNTS.values(), ids=REPLAY_COUNTS)
+def test_a_replay_record_that_disagrees_with_its_counts_is_refused(
+    damaged, base, damage, message, forbid_model_imports
+):
+    folder = damage(damaged)
+    with pytest.raises(ValueError, match=message):
+        verify_artifact(folder, base_sha256=weight_digest(base), weights_dir=base)
+    with pytest.raises(ValueError, match=message):
+        GraniteDoclingV2Pipeline.from_artifact(folder, weights_dir=base)
+
+
+def test_an_old_record_without_replay_or_its_count_still_loads(damaged, base, adapted):
+    """Adapters saved before replay pages had neither `training.replay` nor a `replay_pages` count, so no
+    count is compared for them."""
+    folder = put("training", "data", "replay_pages", value=...)(put("training", "replay", value=...)(damaged))
+    training = manifest(folder)["training"]
+    assert "replay" not in training and "replay_pages" not in training["data"]
+    checked = verify_artifact(folder, base_sha256=weight_digest(base), weights_dir=base)
+    assert checked["training"]["replay"] is None
+    pipe = GraniteDoclingV2Pipeline.from_artifact(folder, device="cpu", weights_dir=base)
+    assert pipe.adapter["replay"] is None
+    assert same(adaptation.lora_state(pipe.model), adaptation.lora_state(adapted.model))
+
+
 def test_the_first_unexpected_file_ends_the_reading(damaged, monkeypatch):
     """A folder can hold any number of files."""
     seen = []

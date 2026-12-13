@@ -295,6 +295,15 @@ def _check_training(training: object) -> None:
         _require(
             _is_digest(replay["targets_sha256"]), "training replay targets_sha256 is not a SHA-256 digest"
         )
+        used, counted, trained = len(replay["pages"]), data.get("replay_pages"), data.get("train_pages")
+        _require(
+            _equal(counted, used),
+            f"training replay lists {used} replay pages, but replay_pages is {counted!r}",
+        )
+        _require(
+            _is_count(trained) and used <= trained,
+            f"training replay lists {used} replay pages, more than the {trained!r} training pages",
+        )
     seconds = training["seconds"]
     _require(_is_number(seconds) and seconds >= 0, "training seconds is not a duration")
 
