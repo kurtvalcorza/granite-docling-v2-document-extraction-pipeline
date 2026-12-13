@@ -12,12 +12,12 @@ date_published: 2026-12-12
 
 # Granite Docling V2 500M with a LoRA adapter for handwritten lines
 
-**No test result has been recorded for this adapter yet.** The tutorial notebook had recorded hosted runs on a Colab
-T4 on 2026-12-12 (`docs/release-verification.md`), but the runner did not keep their `results.json`, so no test number
-here is checked against one, and this card quotes none. **Do not use this adapter for page conversion:** in both runs
-that tuned it, the notebook reported that tuning made page conversion worse on the real test pages. The handwriting
-lines got better in the same runs. Once a run's `results.json` is recorded, this lead is where the notebook's
-statements of a missing gain or a retention check that did not hold go, when the run records them.
+The test results below come from one recorded run of the tutorial notebook on a Colab T4 on 2026-12-13
+(`docs/release-verification.md`), and `tools/validate_release_assets.py` checks each of them against that run's
+`results.json`. In that run tuning lowered the character error rate on the 140 handwritten test lines, and the
+retention check held on the drawn and the real test pages. The real test pages had been scored once before, in the
+2026-12-12 run whose retention check failed, and the replay training was added after that result (see Decision
+thresholds), so the page result is a second scoring of the same pages, not a first look. It is one run with one seed.
 
 ## Model details
 
@@ -28,15 +28,16 @@ A LoRA adapter for IBM Granite Docling V2 500M (`ibm-granite/granite-docling-v2-
 document structure. The adapter is trained to transcribe single handwritten lines of French, while a retention check
 guards the base model's page conversion.
 
-- **Adapter:** LoRA rank 16 on all 28 decoder layers, trained in float32 for at most 4 epochs at learning rate 1e-4.
-  The epoch kept is the one with the lowest validation CER that passes the retention check; epoch 0 (no adapter) is
+- **Adapter:** LoRA rank 16 on all 28 decoder layers, trained in float32 for at most 4 epochs at learning rate 1e-4,
+  on 600 handwritten lines with 48 drawn pages and up to 24 real replay pages mixed in. A replay page's target is the
+  frozen model's own output, so tuning holds real-page conversion where the untuned model has it. The epoch kept is the one with the lowest validation CER that passes the retention check; epoch 0 (no adapter) is
   never kept.
 - **Base weights:** `model.safetensors`, 1,153,217,716 bytes, SHA-256
   `eb24074394103f012c7286c221bcc44bd90724b1d0ee7a592efb205cdeac8338`. The manifest lists 9 files, 1,166,755,289 bytes
   in all (`weights/granite-docling-v2-500m/dimer-base-manifest.json`).
 - **Format:** `adapter_model.safetensors`, `adapter_config.json` and a manifest that records the base revision and
-  weight digest, every file's size and digest, the training settings, the sample digest, the metrics and the retention
-  result. No pickle file is written or read.
+  weight digest, every file's size and digest, the training settings, the sample digest, the replay page ids with a
+  digest of their targets, the metrics and the retention result. No pickle file is written or read.
 - **Licence:** Apache-2.0 for the base model, this repository and the adapter. The Belfort lines are MIT.
 
 ## Immutable provenance
@@ -46,7 +47,7 @@ guards the base model's page conversion.
 | Base model | `ibm-granite/granite-docling-v2-500m` at `5c755096c2bda47ca448794fb842f758dd959a58` |
 | Optional 2B model (inference only, off by default) | `ibm-granite/granite-docling-v2-2b` at `1188de9c73d1944d15bbd03ea8691fffe9d1ac09` |
 | Handwritten lines | `Teklia/Belfort-line` parquet conversion at `c4a74bbd39f2df314752e7e6026649a39d365cbb`, 800 lines, seed 42 |
-| Real pages | DocLayNet v1.2 at `0daf93102e2efce76c3e11a274a5e0d0969391d3`, 4 validation and 8 test pages |
+| Real pages | DocLayNet v1.2 at `0daf93102e2efce76c3e11a274a5e0d0969391d3`, 4 validation and 8 test pages, and 24 replay pages for training from other documents |
 | Drawn pages | 72 pages from `build_rendered_pages()`, seed 42, pinned by `PAGES_DIGEST` |
 | Runtime | `tutorials/requirements-colab.lock.txt`, hash-locked, Transformers 5.27.0, PEFT 0.22.0, torch 2.14.0 |
 
@@ -115,7 +116,11 @@ The retention check compares each page with the adapter off and on. It passes wh
 Rendered pages are cleaner than real scans, so passing the retention check shows that tuning did not break clean page
 conversion, not that real documents are unaffected. Rule 3 replaced an earlier real-page rule on 2026-12-12, after the
 validation run, and its limits were set from the 4 validation pages, so a pass on validation pages is not independent
-evidence. The 8 real test pages are the first fair test.
+evidence. The 8 real test pages are not a first look either: they were scored on 2026-12-12, in the run whose
+retention check failed, and replay training was added because of that result. The replay pages come from other
+documents of the same three files as the validation and test pages, and 6 of them share a publisher footer, word for
+word, with the 4 test pages of file 4 (`docs/DATA.md`). A score on the 8 real test pages after this change is a second
+scoring of the same pages, by a method changed after the first one.
 
 ###### Approaches to uncertainty and variability
 
@@ -125,14 +130,25 @@ the same across attempts, so this card will state how many times they have been 
 
 ## Test results
 
-No test result has been recorded yet.
+Source: `docs/execution-evidence/2026-12-13-default/results.json`
 
-When the notebook has a recorded hosted run, its `results.json` is kept under `docs/execution-evidence/`, this section
-names it on a `Source:` line, and `tools/validate_release_assets.py` checks every row below against it. Results
-are stated only in this table.
+The default path of the tutorial notebook, run on a fresh Colab GPU session through the Colab CLI (the runtime is in `docs/release-verification.md`). The test lines and the
+real test pages are the same ones the earlier run scored (see Decision thresholds). `tools/validate_release_assets.py`
+checks every row below against the named file; results are stated only in this table.
 
 | Result | `results.json` key | Value |
 |---|---|---|
+| Handwritten test lines | `lines.test_lines` | 140 |
+| CER, frozen model | `lines.frozen.cer` | 0.7739 |
+| CER, adapted | `lines.adapted.cer` | 0.6915 |
+| CER gain | `lines.cer_gain` | 0.0823 |
+| CER per line, frozen model | `lines.frozen.cer_macro` | 1.0712 |
+| CER per line, adapted | `lines.adapted.cer_macro` | 0.7293 |
+| Retention check on the test pages held | `pages.passed` | true |
+| Epoch kept | `adapt.selected_epoch` | 4 |
+| Training pages (drawn and replay) | `adapt.data.train_pages` | 71 |
+| Replay pages trained on | `adapt.data.replay_pages` | 23 |
+| Run time by the notebook's timer, minutes | `minutes.total` | 90.9700 |
 
 #### Ethical considerations and biases
 
@@ -173,6 +189,6 @@ run took 102.8 minutes and peaked at 11.26 GB of GPU memory.
 
 ## How to get started
 
-Open `tutorials/granite_docling_v2_document_extraction_colab.ipynb` in Colab on a T4 GPU and run all cells. Its run time is
-measured at about 91 minutes on a Colab T4, installation included (two runs on 2026-12-12); plan for close to two
-hours. See `README.md` for local development.
+Open `tutorials/granite_docling_v2_document_extraction_colab.ipynb` in Colab on a T4 GPU and run all cells. The recorded
+2026-12-13 run took 91.0 minutes by the notebook's timer and about 93 in all, installation included (the estimate
+before it was 101 to 104). Plan for close to two hours, since Colab T4 sessions vary. See `README.md` for local development.

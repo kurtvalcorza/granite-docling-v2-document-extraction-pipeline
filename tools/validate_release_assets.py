@@ -45,6 +45,8 @@ KNOWN_SHAS = frozenset(
 )
 FORM_DEFAULTS = {"USE_BYOD": False, "BYOD_PATH": "", "RUN_2B": False}
 STATUS_TOKENS = ("scaffold", "candidate", "release")
+# `adaptation.MIN_REPLAY_PAGES`: a recorded default run must show at least this many replay pages trained on.
+MIN_REPLAY_PAGES = 16
 NO_RESULT = "No test result has been recorded yet."
 RESULTS_SOURCE = re.compile(r"^Source: `(docs/execution-evidence/[^`]+/results\.json)`$", re.M)
 # The full-size validation run (docs/phase3-result.md): numbers that must never be quoted as test results.
@@ -373,7 +375,8 @@ def validate_card_results(text: str, root: Path = ROOT) -> None:
     (`NO_GAIN_RESULT`, with the number of test lines) stands in the card's lead exactly when results.json has
     `lines.cer_gain <= 0`, and its sentence for a failed retention check (`TEST_RETENTION_FAILED`) exactly when
     `pages.passed` is false; a sentence that is not due appears nowhere. Before a result is recorded neither
-    appears.
+    appears. The named results.json must also show the replay pages: an `adapt.replay` record with at least
+    `MIN_REPLAY_PAGES` page ids under `pages`.
     """
     _check("## Test results" in text, "MODEL_CARD.md must have a '## Test results' section")
     after = text.split("## Test results", 1)[1]
@@ -406,6 +409,7 @@ def validate_card_results(text: str, root: Path = ROOT) -> None:
         _check(bool(rows), "MODEL_CARD.md: the results table is empty although a results.json is named")
         results = json.loads(_read(path))
         _validate_notebook_source(results, source.group(1), root)
+        _validate_replay(results, source.group(1))
         for label, key, shown in rows:
             value = _value_at(results, key)
             _check(
@@ -420,6 +424,21 @@ def validate_card_results(text: str, root: Path = ROOT) -> None:
                     "validation" in line.lower(),
                     f"MODEL_CARD.md quotes the validation number {number} on a line that does not say it is validation: {line.strip()[:120]!r}",
                 )
+
+
+def _validate_replay(results: dict, name: str) -> None:
+    """The recorded run trained with replay pages: `adapt.replay.pages` lists at least `MIN_REPLAY_PAGES` ids."""
+    adapt = results.get("adapt") if isinstance(results, dict) else None
+    replay = adapt.get("replay") if isinstance(adapt, dict) else None
+    pages = replay.get("pages") if isinstance(replay, dict) else None
+    _check(
+        isinstance(pages, list),
+        f"{name} has no adapt.replay record: the default run trains with the replay pages",
+    )
+    _check(
+        len(pages) >= MIN_REPLAY_PAGES,
+        f"{name} records {len(pages)} replay pages in adapt.replay.pages; at least {MIN_REPLAY_PAGES} are needed",
+    )
 
 
 def _validate_notebook_source(results: dict, name: str, root: Path) -> None:

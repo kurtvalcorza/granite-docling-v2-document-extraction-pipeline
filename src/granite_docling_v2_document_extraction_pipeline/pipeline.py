@@ -604,17 +604,23 @@ class GraniteDoclingV2Pipeline:
         `train` and `val` are line records as `samples.validate_dataset` takes them. `pages` has the shape of
         `pages.build_rendered_pages()` and `real_pages` that of `pages.fetch_real_pages()`, which are also the
         defaults. Their `train` pages are trained on, and their `validation` pages decide whether page
-        conversion survived. A `test` split is not read.
+        conversion survived. The `replay` pages of `real_pages`, when it has that split, are trained on too,
+        with the frozen model's own output as the target (see `adaptation.replay_targets`). A `test` split is
+        not read.
 
         Returns a record that can be written as JSON, and keeps a copy in `adapter`: `settings`, `data` (how
         many lines and pages), `history` (per epoch `loss_lines`, `loss_pages`, `val_cer` and `seconds`; epoch
         0 is the untuned model), `selected_epoch`, `retention` (`passed`, and under `checked` the
         `metrics.retention_report` of each epoch that was checked, in that order), `sample_digest` (over the
-        training and validation lines together), `page_digest` and `seconds`.
+        training and validation lines together), `page_digest`, `replay` (the ids of the replay pages that
+        were used and of those that were dropped, and `targets_sha256` over their targets; None without replay
+        pages) and `seconds`.
 
         `progress` is called with a small dict. Its `stage` is one of:
 
         - `"encode"`, with the number of `images`, before the vision encoder runs;
+        - `"replay"`, with the numbers of `pages` used and `dropped`, after the frozen model converted the
+          replay pages (only with replay pages);
         - `"score"`, with the numbers of `lines` and `pages`, before the untuned model is scored;
         - `"epoch"`, with `epochs` and the entry of `history`, at the end of every epoch from 0 on;
         - `"retention"`, with `epoch` and `passed`, after the pages of an epoch were checked.

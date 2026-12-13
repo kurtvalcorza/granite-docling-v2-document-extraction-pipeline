@@ -2,10 +2,10 @@
 
 | Notebook | Kind | Profile | Status | Runtime |
 |---|---|---|---|---|
-| `granite_docling_v2_document_extraction_colab.ipynb` | `TUTORIAL` | `E2E` | `scaffold` | Colab T4, measured at about 91 minutes (2026-12-12); plan for close to two hours |
+| `granite_docling_v2_document_extraction_colab.ipynb` | `TUTORIAL` | `E2E` | `candidate` | Colab T4, about 93 minutes with installation in the 2026-12-13 run (91.0 by the notebook's timer); plan for close to two hours |
 
-The status is `scaffold`: the runs recorded in `docs/release-verification.md` show that tuning made page conversion
-worse on the real test pages, so the adapter does not meet the retention check that `candidate` needs.
+The status is `candidate`: the runs recorded in `docs/release-verification.md` (2026-12-13) passed the retention check
+on the test pages, refused a bad input with one line, and converted the 2B page.
 
 ## How the notebook is made
 

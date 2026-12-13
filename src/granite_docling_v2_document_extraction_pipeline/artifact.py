@@ -49,7 +49,8 @@ FIXED = {
     "retainedData": {"containsTrainingRecords": False, "containsSupportRecords": False},
 }
 MANIFEST_KEYS = {*FIXED, "producer", "baseModel", "files", "training", "sampleDigest", "results", "retention"}
-TRAINING_KEYS = {"settings", "data", "history", "selected_epoch", "page_digest", "seconds"}
+TRAINING_KEYS = {"settings", "data", "history", "selected_epoch", "page_digest", "replay", "seconds"}
+REPLAY_KEYS = {"pages", "dropped", "targets_sha256"}
 LIBRARIES = ("torch", "transformers", "peft")
 PEFT_PREFIX = "base_model.model."  # what PEFT puts before the names of the model's own parameters
 TENSOR_METADATA = {"format": "pt"}
@@ -253,6 +254,8 @@ def _check_manifest(manifest: dict[str, Any]) -> None:
 
 
 def _check_training(training: object) -> None:
+    if isinstance(training, dict) and "replay" not in training:
+        training["replay"] = None  # saved before replay pages existed (2026-12-13): a run without them
     _check_keys("training", training, TRAINING_KEYS)
     settings = training["settings"]
     _require(isinstance(settings, dict), "training settings is not an object")
@@ -277,6 +280,21 @@ def _check_training(training: object) -> None:
     epoch = training["selected_epoch"]
     _require(_is_count(epoch) and 1 <= epoch < len(history), "selected_epoch is not a trained epoch")
     _require(_is_digest(training["page_digest"]), "page_digest is not a SHA-256 digest")
+    replay = training["replay"]  # None for a run without replay pages
+    if replay is not None:
+        _check_keys("training replay", replay, REPLAY_KEYS)
+        ids = (
+            [*replay["pages"], *replay["dropped"]]
+            if all(isinstance(replay[k], list) for k in ("pages", "dropped"))
+            else None
+        )
+        _require(
+            ids is not None and all(isinstance(i, str) for i in ids) and len(set(ids)) == len(ids),
+            "training replay must list the ids of the replay pages that were used and dropped, once each",
+        )
+        _require(
+            _is_digest(replay["targets_sha256"]), "training replay targets_sha256 is not a SHA-256 digest"
+        )
     seconds = training["seconds"]
     _require(_is_number(seconds) and seconds >= 0, "training seconds is not a duration")
 
