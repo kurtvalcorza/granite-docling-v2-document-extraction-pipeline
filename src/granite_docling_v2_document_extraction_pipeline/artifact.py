@@ -254,6 +254,8 @@ def _check_manifest(manifest: dict[str, Any]) -> None:
 
 
 def _check_training(training: object) -> None:
+    if isinstance(training, dict) and "replay" not in training:
+        training["replay"] = None  # saved before replay pages existed (2026-12-13): a run without them
     _check_keys("training", training, TRAINING_KEYS)
     settings = training["settings"]
     _require(isinstance(settings, dict), "training settings is not an object")

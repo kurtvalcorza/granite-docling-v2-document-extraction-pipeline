@@ -651,7 +651,7 @@ TEMPLATE = {
         "up to 4 epochs, scores the adapted model on the same test data, checks page retention, exports the results and the "
         "adapter, and reloads the adapter in a fresh process. The full-size validation run took 102.8 minutes on a T4, the "
         "recorded run of 2026-12-12 89.1 minutes, and with the 24 replay pages this notebook is calculated (not measured) at "
-        "about 99 minutes, so plan for close to two hours. The default path needs no repository clone, "
+        "about 99.6 to 102.5 minutes by its own timer, so plan for close to two hours. The default path needs no repository clone, "
         "no DIMER worker or service, no credential or token, no upload dialog, no configuration edit and no runtime restart "
         "(NOTEBOOK_SPEC 3.1 §5). The optional 2B conversion (Section 13) and bring-your-own-data (Section 14) are each behind a "
         "form switch that is off by default."
@@ -752,7 +752,7 @@ TEMPLATE = {
     ],
     "prerequisites": [
         "- **Runtime:** Google Colab with a **T4 GPU** (Linux x86_64). Section 1 has `uv` provision a managed **CPython 3.12.12** and installs the hash-locked pins there, including the CUDA 13.0 build of torch 2.14.0, which the full-size validation run used on a T4. On the CPU the default path would take many hours; it is not supported. Memory: the full-size validation run peaked at 11.26 GB of GPU memory.",
-        "- **Time:** close to two hours. The full-size validation run took 102.8 minutes and the recorded run of 2026-12-12 89.1 minutes. With the 24 replay pages this notebook is calculated, not measured, at about 99 minutes (spec limit 105). Recorded runs of this notebook are listed with their notebook blob in `docs/release-verification.md`; a run of another blob is history, not evidence for this one.",
+        "- **Time:** close to two hours. The full-size validation run took 102.8 minutes and the recorded run of 2026-12-12 89.1 minutes. With the 24 replay pages this notebook is calculated, not measured, at about 99.6 to 102.5 minutes by its own timer and about 101 to 104 with installation (spec limit 105). Recorded runs of this notebook are listed with their notebook blob in `docs/release-verification.md`; a run of another blob is history, not evidence for this one.",
         "- **Knowledge:** basic Python; what an error rate is.",
         f"- **Data:** 800 handwritten French lines from `Teklia/Belfort-line` (MIT) [4], drawn report pages made by the package from seed 42, 36 real pages from DocLayNet v1.2 (CDLA-Permissive-1.0) [5], and IBM's sample page from the model repository. Everything is pinned by revision and SHA-256. {ON_COLAB} {NO_CONFIDENTIAL} Uploaded files stay in the notebook runtime; this pipeline sends them to no external service.",
     ],
@@ -843,7 +843,7 @@ TEMPLATE = {
                 "The epoch is chosen on validation data only: epochs are tried from the lowest validation CER up, and the first that "
                 "passes the four retention rules on the 12 drawn and 4 real validation pages is kept. The untuned model (epoch 0) can "
                 "never be chosen, so an adapter that does nothing cannot pass. If no epoch passes, the lowest CER is kept and the "
-                "run is marked as failing retention. Progress is printed after every stage; this cell is calculated at about 78 minutes on a T4.\n\n"
+                "run is marked as failing retention. Progress is printed after every stage; this cell is calculated at about 78 to 81 minutes on a T4.\n\n"
                 "**Predict before running:** will the validation CER fall every epoch, or rise again after a while?"
             ),
             "code": _c(ADAPT_CODE),
@@ -974,8 +974,10 @@ TEMPLATE = {
                 "**What happens.** Tick `USE_BYOD` and set `BYOD_PATH`, or leave it empty in Colab for the upload dialog (one zip). "
                 f"The lines are split {BYOD_SPLIT_PERCENT[0]} / {BYOD_SPLIT_PERCENT[1]} / {BYOD_SPLIT_PERCENT[2]} with a fixed "
                 "seed, the frozen model is scored on your test part, `adapt` trains a "
-                "new adapter on your train part with the drawn pages mixed in and checks retention on the validation pages, and "
-                "the adapted model is scored. Results, predictions and the adapter go to `outputs/byod_<n>/`; the default path's "
+                "new adapter on your train part with the drawn pages and the 24 replay pages mixed in, as in Section 8, and checks "
+                "retention on the validation pages, and "
+                "the adapted model is scored. The frozen pre-pass over the replay pages adds several minutes, and the run stops if "
+                "fewer than 16 of them are usable. Results, predictions and the adapter go to `outputs/byod_<n>/`; the default path's "
                 "files stay as they are. The adapter of Section 8 is kept in CPU memory while yours trains and is loaded again "
                 "afterwards, also after an error or an interrupt, so Sections 9 to 12 still describe it. The cell needs Sections 4, "
                 "5 and 7 (it says which to run first), not the hour of Section 8. An input the cell cannot use is refused with one line, `Refused: <file>: <reason>`, and no traceback; "

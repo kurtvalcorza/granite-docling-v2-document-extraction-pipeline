@@ -1074,8 +1074,21 @@ def test_usable_replay_pages_are_trained_on_with_the_frozen_output(tiny, monkeyp
         return [{"doclang": GOOD.replace("Accounts", i), "truncated": False} for i in ("One", "Two")]
 
     monkeypatch.setattr(adaptation, "generate_stored", generate)
+    trained_on, batch = {}, FeatureStore.batch
+
+    def watched_batch(store, ids):
+        for example_id in ids:
+            if example_id in REPLAY_IDS:
+                trained_on.setdefault(example_id, []).append(store._entries[example_id].target.tolist())
+        return batch(store, ids)
+
+    monkeypatch.setattr(FeatureStore, "batch", watched_batch)
     result = tiny.adapt(TRAIN, VAL, epochs=2, **DATA)
     assert len(replayed) == 1, "one frozen pass, before the training"
+    # The tokens the store trains on are those of the frozen DocLang, in every batch of every epoch.
+    for example_id, frozen in zip(REPLAY_IDS, ("One", "Two"), strict=True):
+        expected = adaptation.target_ids(tiny.processor, GOOD.replace("Accounts", frozen))
+        assert trained_on[example_id] and all(tokens == expected for tokens in trained_on[example_id])
     targets = [
         ("r-replay-0", GOOD.replace("Accounts", "One")),
         ("r-replay-1", GOOD.replace("Accounts", "Two")),
