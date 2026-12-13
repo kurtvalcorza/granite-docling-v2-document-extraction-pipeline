@@ -12,10 +12,12 @@ date_published: 2026-12-12
 
 # Granite Docling V2 500M with a LoRA adapter for handwritten lines
 
-**No test result has been recorded for this adapter yet.** The tutorial notebook that trains and scores it has not had
-a recorded hosted run. Until it has, this card describes the method, the data and the checks, and quotes no test number.
-Once a run is recorded, this lead is where the notebook's statements of a missing gain or a retention check that did
-not hold go, when the run records them.
+**No test result has been recorded for this adapter yet.** The tutorial notebook had recorded hosted runs on a Colab
+T4 on 2026-12-12 (`docs/release-verification.md`), but the runner did not keep their `results.json`, so no test number
+here is checked against one, and this card quotes none. **Do not use this adapter for page conversion:** in both runs
+that tuned it, the notebook reported that tuning made page conversion worse on the real test pages. The handwriting
+lines got better in the same runs. Once a run's `results.json` is recorded, this lead is where the notebook's
+statements of a missing gain or a retention check that did not hold go, when the run records them.
 
 ## Model details
 
@@ -172,4 +174,5 @@ run took 102.8 minutes and peaked at 11.26 GB of GPU memory.
 ## How to get started
 
 Open `tutorials/granite_docling_v2_document_extraction_colab.ipynb` in Colab on a T4 GPU and run all cells. Its run time is
-calculated at about 100 minutes (not yet measured); plan for close to two hours. See `README.md` for local development.
+measured at about 91 minutes on a Colab T4, installation included (two runs on 2026-12-12); plan for close to two
+hours. See `README.md` for local development.

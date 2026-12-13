@@ -26,8 +26,8 @@ the stored ones and that the prompt tokens follow the model card's recipe.
 
 ## Tutorial notebook
 
-`tutorials/granite_docling_v2_document_extraction_colab.ipynb` runs on a free Colab T4. Its run time is calculated
-at about 100 minutes (not yet measured); plan for close to two hours. It converts a public page, scores the frozen
+`tutorials/granite_docling_v2_document_extraction_colab.ipynb` runs on a free Colab T4. Its run time was measured
+at about 91 minutes, installation included (2026-12-12); plan for close to two hours. It converts a public page, scores the frozen
 model on 140 handwritten test lines, fine-tunes, scores again, checks retention on drawn and real pages, and exports
 and reloads the adapter. It is generated; never edit it by hand. See `tutorials/README.md`.
 

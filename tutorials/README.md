@@ -2,9 +2,10 @@
 
 | Notebook | Kind | Profile | Status | Runtime |
 |---|---|---|---|---|
-| `granite_docling_v2_document_extraction_colab.ipynb` | `TUTORIAL` | `E2E` | `scaffold` | Colab T4, calculated at about 100 minutes (not yet measured); plan for close to two hours |
+| `granite_docling_v2_document_extraction_colab.ipynb` | `TUTORIAL` | `E2E` | `scaffold` | Colab T4, measured at about 91 minutes (2026-12-12); plan for close to two hours |
 
-The status is `scaffold` until the recorded runs listed in `docs/release-verification.md` exist.
+The status is `scaffold`: the runs recorded in `docs/release-verification.md` show that tuning made page conversion
+worse on the real test pages, so the adapter does not meet the retention check that `candidate` needs.
 
 ## How the notebook is made
 

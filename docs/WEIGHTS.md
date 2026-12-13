@@ -16,6 +16,16 @@ no fallback revision. The weights themselves are never committed (`weights/**/*.
 | Decoder layers (`config.json`) | 28 | 24 |
 | Density router | `model.density_router.*` tensors present | `density_router_hidden_size` is null in `config.json` |
 
+## Measured on the 2B
+
+The 2B weights were downloaded on Colab, not on this machine, by `probe/two_b.ipynb` (2026-12-12,
+`docs/execution-evidence/2026-12-12-two-b-page/`); the manifest's SHA-256 held. Its `lm_head` answer:
+
+> TIED IN EFFECT: model.safetensors stores lm_head.weight, identical to the stored embeddings, and the loaded lm_head
+> shares storage with the input embeddings.
+
+Loaded in float32 on a T4 it took 8.84 GB of GPU memory.
+
 ## Licence
 
 Both repositories declare `license: apache-2.0` in the front matter of their `README.md`, carry the Hub tag
