@@ -836,7 +836,7 @@ TEMPLATE = {
                 "`adapt` trains a rank-16 LoRA adapter (alpha 32, no dropout) on the attention and MLP projections of all 28 decoder "
                 "layers, 7,110,656 parameters; everything else stays frozen. Before training, the frozen model converts the 24 replay "
                 "pages as `convert` would (greedy, 4096 tokens); each output becomes that page's target. An output that was cut off, "
-                "does not parse, has no text or is longer than a training target may be drops its page with one printed line, and "
+                "does not parse, has no text or is longer than a training target may be is dropped, with one printed line, and "
                 "fewer than 16 usable pages stop the run. Each epoch then holds all 600 lines (batches of 8) and all 48 drawn and "
                 "usable replay pages (batches of 2) in a seeded order, at a learning rate of 1e-4, in float32. The vision encoder runs "
                 "once per image and its output is reused every epoch. After every epoch the 60 validation lines are scored.\n\n"

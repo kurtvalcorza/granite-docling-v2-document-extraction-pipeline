@@ -856,6 +856,65 @@ def test_one_epoch_against_a_loop_written_by_hand(tiny, monkeypatch):
         assert (value - found[name]).abs().mean() < 1e-6, name
 
 
+def test_one_epoch_with_replay_pages_against_a_loop_written_by_hand(tiny, monkeypatch):
+    """As above, but two replay pages are usable, so the batches hold lines, drawn pages and replay pages
+    whose targets are the frozen outputs."""
+    frozen = {i: GOOD.replace("Accounts", word) for i, word in zip(REPLAY_IDS, ("One", "Two"), strict=True)}
+    original = adaptation.generate_stored
+
+    def generate(pipe, store, ids, *, lines, adapted):
+        if list(ids) != REPLAY_IDS:
+            return original(pipe, store, ids, lines=lines, adapted=adapted)
+        return [{"doclang": frozen[i], "truncated": False} for i in ids]
+
+    monkeypatch.setattr(adaptation, "generate_stored", generate)
+    batches = record_batches(monkeypatch)
+    result = tiny.adapt(TRAIN, VAL, epochs=1, seed=3, **DATA)
+    found, batches = adaptation.lora_state(tiny.model), list(batches)
+    tiny.remove_adapter()
+    assert result["data"]["replay_pages"] == 2 and result["replay"]["pages"] == ["r-replay-0", "r-replay-1"]
+    taken = {kind: {i for k, ids in batches if k == kind for i in ids} for kind in ("lines", "pages")}
+    assert taken["lines"] and set(REPLAY_IDS) <= taken["pages"], "lines and replay pages are both trained on"
+
+    attach_lora(tiny.model, seed=3)
+    weights = {n: p for n, p in tiny.model.named_parameters() if p.requires_grad}
+    optimiser = torch.optim.AdamW(weights.values(), lr=LR, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
+    norms, sums, counts = [], {"lines": 0.0, "pages": 0.0}, {"lines": 0, "pages": 0}
+    items = [
+        Example(f"train/lines/{r['id']}", r["image"], OCR_PROMPT, line_target(r["text"]), "lines")
+        for r in TRAIN
+    ]
+    items += [
+        Example(f"train/pages/{p.id}", p.image, "<doclang>", p.doclang, "pages") for p in PAGES["train"]
+    ]
+    items += [
+        Example(f"replay/pages/{p.id}", p.image, "<doclang>", frozen[f"replay/pages/{p.id}"], "pages")
+        for p in REAL_PAGES["replay"]
+    ]
+    with stored(tiny, items) as store:
+        for kind, ids in batches:
+            tokens = store.target_tokens(ids)
+            optimiser.zero_grad()
+            size = {"lines": 2, "pages": 1}[kind]
+            for start in range(0, len(ids), size):
+                part = ids[start : start + size]
+                total = batch_loss(tiny.model, store.batch(part)) * store.target_tokens(part)
+                sums[kind] += total.item()
+                (total / tokens).backward()
+            counts[kind] += tokens
+            norms.append(math.sqrt(sum(p.grad.double().square().sum().item() for p in weights.values())))
+            for p in weights.values():
+                p.grad *= min(1.0, 1.0 / norms[-1])
+            optimiser.step()
+    assert max(norms) > 1.1  # so clipping matters
+    epoch = result["history"][1]
+    for kind in sums:
+        assert epoch[f"loss_{kind}"] == pytest.approx(sums[kind] / counts[kind], rel=1e-6)
+    assert weights.keys() == found.keys()
+    for name, value in weights.items():
+        assert (value - found[name]).abs().mean() < 1e-6, name
+
+
 def test_a_line_and_a_page_may_have_the_same_id(tiny):
     """In both splits. The adapter that is loaded must not be lost to it either."""
     train = [renamed(0, "p-train-0"), *TRAIN[1:]]
@@ -1118,6 +1177,22 @@ def test_a_frozen_output_that_parses_but_holds_a_control_token_is_dropped(tiny, 
     assert [e.id for e in usable] == ["replay/pages/r-0"] and dropped == ["r-1"]
     printed = capsys.readouterr().out.splitlines()
     assert printed == [f"replay page r-1 dropped: the target contains the control token {token}"]
+
+
+def test_a_refusal_without_a_colon_drops_the_page_with_the_whole_message(tiny, capsys, monkeypatch):
+    """The reason is what follows the first ': ' of the refusal, or the whole refusal when it has none."""
+    monkeypatch.setattr(adaptation, "MIN_REPLAY_PAGES", 0)
+
+    def refuse(processor, examples):
+        raise ValueError("refused without a colon")
+
+    monkeypatch.setattr(adaptation, "check_targets", refuse)
+    examples = [adaptation._page_example("replay", page("r-0", "Page 0", "real"), "")]
+    usable, dropped = adaptation.replay_targets(
+        tiny.processor, examples, [{"doclang": GOOD, "truncated": False}]
+    )
+    assert usable == [] and dropped == ["r-0"]
+    assert capsys.readouterr().out.splitlines() == ["replay page r-0 dropped: refused without a colon"]
 
 
 @pytest.mark.parametrize("usable", [15, 16])

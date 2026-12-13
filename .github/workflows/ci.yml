@@ -34,3 +34,5 @@ jobs:
         run: python probe/build_phase3_notebook.py --check
       - name: 2B page run notebook matches its generator
         run: python probe/build_two_b_notebook.py --check
+      - name: Longer-tuning run notebook matches its generator
+        run: python probe/build_longer_notebook.py --check

@@ -567,7 +567,7 @@ def replay_targets(
             try:
                 check_targets(processor, [target])
             except ValueError as error:
-                reason = str(error).split(": ", 1)[1]
+                reason = str(error).split(": ", 1)[-1]  # the whole message when it has no ": "
         if reason is None:
             usable.append(target)
         else:

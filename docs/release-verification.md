@@ -27,15 +27,63 @@ Belfort lines are MIT).
 
 | Run | Path | Status |
 |---|---|---|
-| Default path | all cells, defaults | ran 2026-12-13; retention check held on the test pages (`2026-12-13-default/`) |
-| Refused input | `USE_BYOD=True` with a missing `BYOD_PATH` | ran 2026-12-13; refused with one line (`2026-12-13-refused-input/`) |
-| 2B page | a separate small notebook (plan Task 13 Step 3.3), not this notebook with `RUN_2B=True` | ran 2026-12-13; converted (`2026-12-13-two-b-page/`) |
+| Default path | all cells, defaults | ran 2026-12-13; retention check held on the test pages (`2026-12-13-r2-default/`) |
+| Refused input | `USE_BYOD=True` with a missing `BYOD_PATH` | ran 2026-12-13; refused with one line (`2026-12-13-r2-refused-input/`) |
+| 2B page | a separate small notebook (plan Task 13 Step 3.3), not this notebook with `RUN_2B=True` | ran 2026-12-13; converted (`2026-12-13-r2-two-b-page/`) |
 
-The 2026-12-12 runs below are kept as history: they ran an earlier notebook, before replay training.
+The earlier runs below are kept as history: the first 2026-12-13 recording ran the package before the follow-up fixes,
+and the 2026-12-12 runs ran an earlier notebook, before replay training.
 
 Section 13 of the tutorial (`RUN_2B`) is an optional demo; none of these evidence runs covers it.
 
-## Recorded executions, 2026-12-13
+## Recorded executions, 2026-12-13, second recording
+
+All three runs are at commit `9098e960e78d4b240f4ad05de2eedb75410a24a6`, after the follow-up fixes (a refusal message
+without a colon kept whole, the artifact check of the replay page count, one notebook sentence). Those fixes changed
+the package source and so the notebook, which made the first recording below history. Each ran on a fresh Colab Tesla
+T4 session on the second Colab account, through the Colab CLI 0.7.5 (`colab exec -f`, run by
+`.agent/scripts/colab-serial-test-suite.py`), one after another, from 16:35 to 19:57 UTC. This is sequential execution
+of every code cell in one kernel, not a browser Run all: no form was rendered and no upload dialog was answered. The
+notebook files were fetched at the commit and their git blobs checked before any session started; each session was
+stopped and its release confirmed (`stop_verified`).
+
+| Folder | Notebook (blob) | Wall time | Executed notebook SHA-256 |
+|---|---|---|---|
+| `2026-12-13-r2-default/` | tutorial (`332f70e179a4fe659e75a3bc570bb03a7175f756`) | 6204 s | `5ba1149d1159d28b68c500f093c822e089806d8818b320f6d3dd2179c4ca1174` |
+| `2026-12-13-r2-refused-input/` | tutorial (`332f70e179a4fe659e75a3bc570bb03a7175f756`), two assignments changed | 5574 s | `017126320d9ea08e97c9cc01cea0814986ac0e42cf501f762f2e6a87b8a3f8f7` |
+| `2026-12-13-r2-two-b-page/` | `probe/two_b.ipynb` (`8f0b5b8ae50ac2d1cf9462bc7784d33156f83ed2`) | 289 s | `d5ab7a9c50f833afd71e60ee85e74ed741e44f83a228515db98e7f30d42e4e9e` |
+
+Each folder holds the executed notebook byte for byte and the runner's `run_summary.json`. `2026-12-13-r2-default/`
+also holds `results.json`, cut from the executed notebook by `tools/extract_results.py`, which checked it against the
+SHA-256 the notebook printed (`384610267f54b27b97f7e7125377023253a491562ef0fcc2a1f04b48818f9470`); the model card
+names it. Runtime, printed by the notebook: Python 3.12.12, torch 2.14.0+cu130, CUDA 13.0, Tesla T4. Both tutorial runs
+record `notebook_source.module_sha256` `d88372a2d1a71ecf694149f31592e7229852ab6bc849dcbc16f384ed22ccd908`, the
+committed notebook's.
+
+### Default path, second recording
+
+All 26 code cells ran without an error output. Every result in `results.json` equals the first recording's, except
+the timings and the training losses, which differ in the seventh significant digit or later (GPU arithmetic is not
+bit-exact from session to session): the same 140-line CER of 0.6915 adapted against 0.7739 frozen, the same
+retention values on all four rules, the same dropped replay page, the same kept epoch 4 and validation CER by epoch,
+and the same reload result. The whole run took 101.65 minutes by the notebook's timer (79.68 of them tuning) against
+90.97 in the first recording, on a slower session; it stays under the 105-minute limit. The 8-epoch probe in
+`docs/longer-tuning.md` settled the question of the falling validation CER: the lowest value of 8 epochs is at epoch 4.
+
+### Refused input, second recording
+
+The same settings as the first recording. Its `lines` and `pages` records equal the default run's, and `adapt` differs
+only in timings and losses (90.83 minutes by the notebook's timer). The last cell printed exactly one line and no
+traceback:
+
+`Refused: /content/no-such-byod.zip: there is no such file or folder in this runtime. Set BYOD_PATH to your zip or folder, or leave it empty for the upload dialog.`
+
+### 2B page, second recording
+
+All 7 cells ran without an error output, on the first try. The demo page converted in 564 new tokens, not truncated,
+and the `lm_head` answer equals the one in `docs/WEIGHTS.md` (tied in effect), as in the first recording.
+
+## Recorded executions, 2026-12-13, first recording (history)
 
 The default path and the refused input ran at commit `e85e4fd368585e3f7f9f5e0ed811a980bd6c3487`, the 2B page at
 commit `dd4392bd9c82b7c804e3f8cba22b822bfdbbc3a0`; the tutorial notebook and `probe/two_b.ipynb` are byte-identical at
@@ -54,11 +102,11 @@ checked before any session started; each session was stopped and its release con
 Each folder holds the executed notebook byte for byte and the runner's `run_summary.json`. `2026-12-13-default/` also
 holds `results.json`, cut from the executed notebook by `tools/extract_results.py`, which checked it against the
 SHA-256 the notebook printed (`44f262d6271435d7999ef24569d85892fea202692feac4ea1a42fccabb376481`); the model card
-names it. Runtime, printed by the notebook: Python 3.12.12, torch 2.14.0+cu130, CUDA 13.0, Tesla T4. Both tutorial runs
+named it until the second recording. Runtime, printed by the notebook: Python 3.12.12, torch 2.14.0+cu130, CUDA 13.0, Tesla T4. Both tutorial runs
 record `notebook_source.module_sha256` `faf3356d4302effc2c151f406760e378d5868f4a429a463da17ddbbe4b2275fa`, the
 committed notebook's.
 
-### Default path, 2026-12-13
+### Default path, 2026-12-13, first recording
 
 All 26 code cells ran without an error output. The model card's Test results table holds the checked numbers; in short:
 
@@ -78,7 +126,7 @@ The test lines and the real test pages are the ones the 2026-12-12 run scored; r
 run's retention check failed on them, so this is a second scoring of the same pages (`MODEL_CARD.md`, Decision
 thresholds).
 
-### Refused input, 2026-12-13
+### Refused input, 2026-12-13, first recording
 
 `USE_BYOD=True` and `BYOD_PATH='/content/no-such-byod.zip'`, every other cell unchanged. The refusal cell is the
 notebook's last code cell, so the whole default path ran first. Its results equal the default run's: the `lines` and
@@ -87,7 +135,7 @@ notebook's timer). The last cell printed exactly one line and no traceback:
 
 `Refused: /content/no-such-byod.zip: there is no such file or folder in this runtime. Set BYOD_PATH to your zip or folder, or leave it empty for the upload dialog.`
 
-### 2B page, 2026-12-13
+### 2B page, 2026-12-13, first recording
 
 All 7 cells ran without an error output, on the second try: the first session lost its connection after 3 minutes
 (the runner's exit 6), was released, and the row was run again on a fresh session. The 2B weights were downloaded at
