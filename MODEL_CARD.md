@@ -175,5 +175,5 @@ run took 102.8 minutes and peaked at 11.26 GB of GPU memory.
 ## How to get started
 
 Open `tutorials/granite_docling_v2_document_extraction_colab.ipynb` in Colab on a T4 GPU and run all cells. Its run time is
-measured at about 91 minutes on a Colab T4, installation included (two runs on 2026-12-12); plan for close to two
-hours. See `README.md` for local development.
+calculated, not measured, at about 101 minutes with installation; the 2026-12-12 notebook, without the replay pages,
+measured about 91. Plan for close to two hours. See `README.md` for local development.
